@@ -52,11 +52,13 @@
             <p>You can decline a step:</p>
             <ul>
               <li><code>--no-database</code> stores files only.</li>
-              <li><code>--remote none</code> keeps the archive on this machine.</li>
+              <li><code>--remote none</code> keeps the archive on this machine (there is no separate decline flag for destinations).</li>
               <li><code>--no-schedule</code> leaves the schedule off.</li>
               <li><code>--no-backup</code> finishes setup without taking a backup now.</li>
             </ul>
+            <p>Answer only the current <code>next.step</code>. <code>phase</code> is <code>needs_input</code>, <code>confirm</code>, or <code>ready</code>. Prefer an absolute <code>--root</code> from the setup JSON. Relative paths only work when they resolve to that same absolute directory.</p>
             <p>If that directory is already a site, setup returns the existing site. It does not create a second one.</p>
+            <p>The checkout fixture at <code>fixtures/wordpress-site</code> is a WordPress-shaped example that stores <code>database.sql</code> in the tree. Live WordPress sites dump with <code>wp db export</code> or <code>mysqldump</code> — check <code>doctor</code> for those tools.</p>
 
             <h2>A server</h2>
             <p>A server is a host, a user, and a remote path, passed together. Do not also pass <code>--path</code>.</p>

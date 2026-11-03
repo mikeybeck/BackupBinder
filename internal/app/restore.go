@@ -53,13 +53,17 @@ func (a *App) restore(siteID, runID, scratch string) (result RestoreResult, err 
 	manifest := *run.Manifest
 	repo := a.repoPath(site)
 	if scratch == "" {
-		scratch = filepath.Join(a.Home, "scratch", site.ID, manifest.Snapshot.RunID+"-"+time.Now().UTC().Format("150405"))
+		scratch = filepath.Join(a.Home, "scratch", site.ID, manifest.Snapshot.RunID+"-"+time.Now().UTC().Format("150405.000000000"))
 	}
 	scratch, err = filepath.Abs(scratch)
 	if err != nil {
 		return RestoreResult{}, err
 	}
-	if err := assertScratch(site.Root, repo, scratch, a.Home, site.ID); err != nil {
+	blocked, err := a.restoreBlockedRoots(site.ID)
+	if err != nil {
+		return RestoreResult{}, err
+	}
+	if err := assertScratch(site.Root, repo, scratch, a.Home, site.ID, blocked...); err != nil {
 		return RestoreResult{}, err
 	}
 	before, err := hashLive(site.Root, manifest.Captured.Files.Inventory)
@@ -132,7 +136,22 @@ func (a *App) restore(siteID, runID, scratch string) (result RestoreResult, err 
 	}, nil
 }
 
-func assertScratch(siteRoot, repo, scratch, home, siteID string) error {
+func (a *App) restoreBlockedRoots(exceptSiteID string) ([]string, error) {
+	sites, err := a.DB.ListSites()
+	if err != nil {
+		return nil, err
+	}
+	blocked := make([]string, 0, len(sites)*2)
+	for _, site := range sites {
+		if site.ID == exceptSiteID {
+			continue
+		}
+		blocked = append(blocked, site.Root, a.repoPath(site))
+	}
+	return blocked, nil
+}
+
+func assertScratch(siteRoot, repo, scratch, home, siteID string, blockedRoots ...string) error {
 	siteRoot, err := filepath.Abs(siteRoot)
 	if err != nil {
 		return err
@@ -151,6 +170,19 @@ func assertScratch(siteRoot, repo, scratch, home, siteID string) error {
 	}
 	if related(scratch, repo) {
 		return fail.New("restore_refused", "Refusing to restore into the restic repository."+hint)
+	}
+	for _, root := range blockedRoots {
+		root = strings.TrimSpace(root)
+		if root == "" {
+			continue
+		}
+		abs, err := filepath.Abs(root)
+		if err != nil {
+			return err
+		}
+		if related(scratch, abs) {
+			return fail.New("restore_refused", "Refusing to restore into another registered site or its repository ("+abs+")."+hint)
+		}
 	}
 	info, err := os.Stat(scratch)
 	if err == nil {

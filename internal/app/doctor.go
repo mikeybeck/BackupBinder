@@ -50,6 +50,8 @@ func Doctor(home string) DoctorReport {
 		toolStatus("rclone", func() (string, error) { return destination.FindTool("rclone") }),
 		toolStatus("rsync", func() (string, error) { return exec.LookPath("rsync") }),
 		toolStatus("ssh", func() (string, error) { return exec.LookPath("ssh") }),
+		toolStatus("mysqldump", func() (string, error) { return exec.LookPath("mysqldump") }),
+		toolStatus("wp", func() (string, error) { return exec.LookPath("wp") }),
 	}
 	ready := false
 	for _, tool := range tools {
@@ -57,11 +59,12 @@ func Doctor(home string) DoctorReport {
 			ready = tool.Found
 		}
 	}
+	note := "Nothing here is installed for you. The schedule line is not installed. mcp does not start until restic is found. ready means restic was found. Live WordPress dumps also need wp or mysqldump; the shipped fixture uses database.sql."
 	return DoctorReport{
 		OK: true, Home: home, Ready: ready, Tools: tools,
 		MCP:                DoctorMCP{Command: exe, Args: []string{"--home", home, "mcp"}},
 		ScheduleInvocation: "* * * * * " + exe + " --home " + home + " run_scheduled",
-		Note:               "Nothing here is installed for you. The schedule line is not installed. mcp does not start until restic is found.",
+		Note:               note,
 	}
 }
 

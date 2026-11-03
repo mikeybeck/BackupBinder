@@ -13,16 +13,18 @@ func TestAssertScratchRefusesTheLiveTree(t *testing.T) {
 	root := t.TempDir()
 	repo := t.TempDir()
 	outside := t.TempDir()
+	otherRoot := t.TempDir()
+	otherRepo := t.TempDir()
 	child := filepath.Join(root, "child")
 	if err := os.Mkdir(child, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	parent := filepath.Dir(root)
 
-	refused := []string{root, parent, child, repo, filepath.Join(repo, "data")}
+	refused := []string{root, parent, child, repo, filepath.Join(repo, "data"), otherRoot, otherRepo}
 	home := t.TempDir()
 	check := func(path string) error {
-		return assertScratch(root, repo, path, home, "site")
+		return assertScratch(root, repo, path, home, "site", otherRoot, otherRepo)
 	}
 	for _, path := range refused {
 		if err := check(path); err == nil || !strings.Contains(err.Error(), "Omit --scratch") {

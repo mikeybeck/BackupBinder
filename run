@@ -26,6 +26,7 @@ Setup and build
 
 Quality
   test [go test args]   Run go test ./... (default: all packages)
+  e2e                   End-to-end agent/CLI contract tests (internal/e2e)
   check                 gofmt check, go vet, then tests
   fmt                   Run gofmt -w on the module
 
@@ -171,6 +172,14 @@ cmd_test() {
 	fi
 }
 
+cmd_e2e() {
+	need_cmd go
+	ensure_restic
+	export BACKUPBINDER_RESTIC="$RESTIC"
+	log "Running end-to-end tests"
+	go test ./internal/e2e/ -count=1 "$@"
+}
+
 cmd_fmt() {
 	need_cmd go
 	find "$ROOT/cmd" "$ROOT/internal" -name '*.go' -print0 | xargs -0 gofmt -w
@@ -255,6 +264,7 @@ main() {
 	deps | restic) cmd_deps "$@" ;;
 	build) build ;;
 	test) cmd_test "$@" ;;
+	e2e) cmd_e2e "$@" ;;
 	check) cmd_check ;;
 	fmt) cmd_fmt ;;
 	clean) cmd_clean ;;

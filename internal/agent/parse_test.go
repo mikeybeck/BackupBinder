@@ -23,6 +23,33 @@ func TestParseFlags(t *testing.T) {
 	}
 }
 
+func TestParseBoolSpaceSeparatedValues(t *testing.T) {
+	disabled, err := Parse("set_schedule", []string{"--id", "demo", "--root", "/tmp/site", "--cron", "0 4 * * *", "--enabled", "false"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if disabled["enabled"] != false || disabled["cron"] != "0 4 * * *" {
+		t.Fatalf("disabled %#v", disabled)
+	}
+	enabled, err := Parse("set_database", []string{
+		"--id", "demo", "--root", "/tmp/site", "--enabled", "true",
+		"--name", "app", "--user", "backup", "--host", "127.0.0.1", "--password", "secret",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if enabled["enabled"] != true || enabled["name"] != "app" || enabled["user"] != "backup" || enabled["host"] != "127.0.0.1" || enabled["password"] != "secret" {
+		t.Fatalf("enabled %#v", enabled)
+	}
+	equals, err := Parse("set_schedule", []string{"--id", "demo", "--root", "/tmp/site", "--enabled=false"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if equals["enabled"] != false {
+		t.Fatalf("equals %#v", equals)
+	}
+}
+
 func TestExecuteRejectsIncompleteCalls(t *testing.T) {
 	for _, name := range []string{"serve", "mcp", "nope"} {
 		if _, err := Execute(nil, name, map[string]any{}); err == nil {

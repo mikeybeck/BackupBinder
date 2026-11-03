@@ -276,6 +276,9 @@ type destView struct {
 
 type wizardView struct {
 	Step            string
+	StepLabel       string
+	StepIndex       int
+	StepCount       int
 	ID              string
 	Name            string
 	Adapter         string
@@ -295,6 +298,7 @@ type wizardView struct {
 	CronOn          bool
 	ScheduleLine    string
 	Back            string
+	BackLabel       string
 	Config          string
 	Edit            string
 }
@@ -313,7 +317,7 @@ func (s *server) home(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, target, http.StatusSeeOther)
 		return
 	}
-	view := page{Title: "Sites", Nav: "sites", Notice: r.URL.Query().Get("notice"), NoticeBad: r.URL.Query().Get("bad") == "1", Tools: s.app.Restic.Binary}
+	view := page{Title: "Sites", Nav: "sites", Notice: r.URL.Query().Get("notice"), NoticeBad: r.URL.Query().Get("bad") == "1", Tools: s.toolsLine()}
 	for _, site := range sites {
 		item := s.card(site)
 		if item.Status == "running" {
@@ -366,7 +370,7 @@ func (s *server) card(site model.Site) card {
 }
 
 func (s *server) registerForm(w http.ResponseWriter, r *http.Request) {
-	s.render(w, "register", page{Title: "Register a site", Nav: "setup", Tools: s.app.Restic.Binary})
+	s.render(w, "register", page{Title: "Register a site", Nav: "setup", Tools: s.toolsLine()})
 }
 
 func (s *server) register(w http.ResponseWriter, r *http.Request) {
@@ -376,7 +380,7 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := s.app.Register(strings.TrimSpace(r.FormValue("path")), strings.TrimSpace(r.FormValue("name")), "", false)
 	if err != nil {
-		s.render(w, "register", page{Title: "Register a site", FormErr: err.Error(), Tools: s.app.Restic.Binary})
+		s.render(w, "register", page{Title: "Register a site", FormErr: err.Error(), Tools: s.toolsLine()})
 		return
 	}
 	http.Redirect(w, r, "/sites/"+result.Site.ID, http.StatusSeeOther)
@@ -397,7 +401,7 @@ func (s *server) site(w http.ResponseWriter, r *http.Request) {
 	s.render(w, "site", page{
 		Title: view.Name, Site: view, Notice: r.URL.Query().Get("notice"), NoticeBad: r.URL.Query().Get("bad") == "1",
 		Refresh: view.Status == "running" && !watch, Watch: watch,
-		Tools: s.app.Restic.Binary, DestKinds: destKindViews(),
+		Tools: s.toolsLine(), DestKinds: destKindViews(),
 	})
 }
 
@@ -829,7 +833,7 @@ func (s *server) destination(w http.ResponseWriter, r *http.Request) {
 		}
 		s.render(w, "site", page{
 			Title: view.Name, Site: view, FormErr: "Destination was not saved. " + noticeText(err),
-			Tools: s.app.Restic.Binary, DestKinds: destKindViews(), DestDraft: destDraftFrom(r), Focus: "destinations",
+			Tools: s.toolsLine(), DestKinds: destKindViews(), DestDraft: destDraftFrom(r), Focus: "destinations",
 		})
 		return
 	}
@@ -930,7 +934,7 @@ func (s *server) destinationEnabled(w http.ResponseWriter, r *http.Request) {
 		}
 		s.render(w, "site", page{
 			Title: view.Name, Site: view, FormErr: "Destination was not updated. " + noticeText(err),
-			Tools: s.app.Restic.Binary, DestKinds: destKindViews(), Focus: "destinations",
+			Tools: s.toolsLine(), DestKinds: destKindViews(), Focus: "destinations",
 		})
 		return
 	}
@@ -1188,6 +1192,55 @@ func noticeText(err error) string {
 	return err.Error()
 }
 
+// setupFormMessage turns agent/CLI setup prose into short UI form copy.
+func setupFormMessage(err error, result app.SetupResult) string {
+	message := noticeText(err)
+	switch message {
+	case "Pass --path or --id.":
+		return "Choose a directory on this machine, or a host, user, and absolute path on a server."
+	case "Choose a directory on this machine, or a host, user, and absolute path.":
+		return "Choose a directory on this machine, or a host, user, and absolute path on a server."
+	}
+	if message != "" {
+		return message
+	}
+	if result.Next == nil {
+		return ""
+	}
+	switch result.Next.Step {
+	case "location":
+		return "Choose a directory on this machine, or a host, user, and absolute path on a server."
+	case "database":
+		if len(result.Next.Fields) > 0 {
+			return "Enter the database name, user, and host, or choose files only."
+		}
+		return "Keep the database dump, or choose files only."
+	case "destination":
+		if len(result.Next.Fields) > 0 {
+			return "Fill in the missing destination fields, or keep archives on this machine."
+		}
+		return "Add a destination, or keep finished archives on this machine."
+	case "schedule":
+		return "Enable the suggested schedule, or leave scheduling off. System cron must call run_scheduled."
+	case "backup":
+		return "Take the first backup now, or finish setup without one."
+	case "name":
+		return "Confirm or change the display name."
+	}
+	reason := strings.TrimSpace(result.Next.Reason)
+	if i := strings.Index(reason, " Include --id "); i >= 0 {
+		reason = strings.TrimSpace(reason[:i])
+	}
+	if i := strings.Index(reason, " Pass --"); i >= 0 && i < 40 {
+		// Prefer the human sentence before CLI flag coaching when both exist.
+		head := strings.TrimSpace(reason[:i])
+		if head != "" {
+			return head
+		}
+	}
+	return reason
+}
+
 func (s *server) render(w http.ResponseWriter, name string, view page) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -1214,7 +1267,7 @@ func (s *server) fail(w http.ResponseWriter, err error) {
 }
 
 func (s *server) setupForm(w http.ResponseWriter, r *http.Request) {
-	s.render(w, "setup", page{Wizard: &wizardView{Step: "location", LocationKind: "local"}, DestKinds: destKindViews()})
+	s.render(w, "setup", page{Wizard: locationWizard("local", "", "", "", ""), DestKinds: destKindViews(), Tools: s.toolsLine()})
 }
 
 func (s *server) setupCreate(w http.ResponseWriter, r *http.Request) {
@@ -1224,17 +1277,12 @@ func (s *server) setupCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := s.app.Setup(formSetup(r, "location", app.SetupInput{}))
 	if err != nil || result.SiteID == "" {
-		message := noticeText(err)
-		if message == "" && result.Next != nil {
-			message = result.Next.Reason
-		}
+		message := setupFormMessage(err, result)
 		s.render(w, "setup", page{
 			FormErr: message,
-			Wizard: &wizardView{
-				Step: "location", LocationKind: formKind(r), LocalPath: r.FormValue("local_path"),
-				Host: r.FormValue("host"), User: r.FormValue("user"), RemotePath: r.FormValue("remote_path"),
-			},
+			Wizard: locationWizard(formKind(r), r.FormValue("local_path"), r.FormValue("host"), r.FormValue("user"), r.FormValue("remote_path")),
 			DestKinds: destKindViews(),
+			Tools:     s.toolsLine(),
 		})
 		return
 	}
@@ -1288,10 +1336,7 @@ func (s *server) setupSave(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := s.app.Setup(formSetup(r, step, app.SetupInput{ID: site.ID, Root: site.Root}))
 	if err != nil || result.Phase == "needs_input" {
-		message := noticeText(err)
-		if message == "" && result.Next != nil {
-			message = result.Next.Reason
-		}
+		message := setupFormMessage(err, result)
 		current, loadErr := s.app.DB.GetSite(site.ID)
 		if loadErr != nil {
 			current = site
@@ -1336,12 +1381,14 @@ func (s *server) wizardSite(w http.ResponseWriter, r *http.Request) (model.Site,
 }
 
 func (s *server) wizard(site model.Site, step string) *wizardView {
+	back := previousStep(step)
 	view := &wizardView{
-		Step: step, ID: site.ID, Name: site.Name, Adapter: site.Adapter, Root: site.Root,
+		Step: step, StepLabel: wizardStepLabel(step), StepIndex: wizardStepIndex(step), StepCount: len(wizardOrder),
+		ID: site.ID, Name: site.Name, Adapter: site.Adapter, Root: site.Root,
 		LocationKind: site.Location.Kind, Host: site.Location.Host, User: site.Location.User,
 		Config: filepath.Join(s.app.Home, "sites", site.ID+".json"),
 		Edit:   "/sites/" + site.ID + "?edit=1",
-		Back:   previousStep(step),
+		Back:   back, BackLabel: wizardStepLabel(back),
 	}
 	if view.LocationKind == "" || view.LocationKind == "local" {
 		view.LocationKind = "local"
@@ -1430,6 +1477,13 @@ func formKind(r *http.Request) string {
 	return "local"
 }
 
+func locationWizard(kind, localPath, host, user, remotePath string) *wizardView {
+	return &wizardView{
+		Step: "location", StepLabel: wizardStepLabel("location"), StepIndex: wizardStepIndex("location"), StepCount: len(wizardOrder),
+		LocationKind: kind, LocalPath: localPath, Host: host, User: user, RemotePath: remotePath,
+	}
+}
+
 func setupRedirect(result app.SetupResult, notice string) string {
 	path := "/sites/" + result.SiteID + "/setup"
 	if result.Phase == "ready" || app.NextStep(result.Setup) == "" {
@@ -1441,23 +1495,65 @@ func setupRedirect(result app.SetupResult, notice string) string {
 	return path + "?notice=" + url.QueryEscape(notice)
 }
 
+var wizardOrder = []string{"location", "name", "database", "destination", "schedule", "backup"}
+
 func wizardStep(step string) bool {
+	return wizardStepIndex(step) > 0
+}
+
+func wizardStepIndex(step string) int {
+	for i, item := range wizardOrder {
+		if item == step {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+func wizardStepLabel(step string) string {
 	switch step {
-	case "location", "name", "database", "destination", "schedule", "backup":
-		return true
+	case "location":
+		return "Where the files are"
+	case "name":
+		return "Name"
+	case "database":
+		return "Database"
+	case "destination":
+		return "Where copies go"
+	case "schedule":
+		return "Schedule"
+	case "backup":
+		return "First backup"
 	default:
-		return false
+		return ""
 	}
 }
 
 func previousStep(step string) string {
-	order := []string{"location", "name", "database", "destination", "schedule", "backup"}
-	for i, item := range order {
+	for i, item := range wizardOrder {
 		if item == step && i > 0 {
-			return order[i-1]
+			return wizardOrder[i-1]
 		}
 	}
 	return ""
+}
+
+func (s *server) toolsLine() string {
+	report := app.Doctor(s.app.Home)
+	parts := make([]string, 0, len(report.Tools)+1)
+	if report.Ready {
+		parts = append(parts, "ready for backups")
+	} else {
+		parts = append(parts, "not ready — restic missing")
+	}
+	for _, tool := range report.Tools {
+		if tool.Found {
+			parts = append(parts, tool.Name+": "+tool.Path)
+			continue
+		}
+		parts = append(parts, tool.Name+": not found")
+	}
+	return strings.Join(parts, " · ")
 }
 
 const pageHTML = `
@@ -1697,7 +1793,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #ebe6dc; paddi
   </li>
 {{end}}
 </ul>
-<p class="tools">restic: {{.Tools}}</p>
+<p class="tools">{{.Tools}}</p>
 {{template "shell-end" .}}
 {{end}}
 
@@ -2131,7 +2227,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #ebe6dc; paddi
 {{if .FormErr}}<p class="notice bad" role="status">{{.FormErr}}</p>{{end}}
 {{if .Notice}}<p class="notice{{if .NoticeBad}} bad{{end}}" role="status">{{.Notice}}</p>{{end}}
 {{with .Wizard}}
-{{if .Back}}<p><a href="/sites/{{.ID}}/setup/{{.Back}}">Back</a></p>{{end}}
+{{if .StepIndex}}<p class="muted">{{.StepLabel}} · step {{.StepIndex}} of {{.StepCount}}</p>{{end}}
+{{if .Back}}<p><a href="/sites/{{.ID}}/setup/{{.Back}}">Back to {{.BackLabel}}</a></p>{{end}}
 {{if eq .Step "location"}}
 <form class="card" method="post" action="{{if .ID}}/sites/{{.ID}}/setup/location{{else}}/setup{{end}}">
   <h2>Where the files are</h2>

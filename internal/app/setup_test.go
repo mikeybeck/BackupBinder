@@ -44,6 +44,9 @@ func TestSetupRemoteAsksBeforeSaving(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := application.Setup(SetupInput{ID: "fixture-wordpress", Root: registered.Site.Root, Name: registered.Site.Name}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := application.Setup(SetupInput{ID: "fixture-wordpress", Root: registered.Site.Root, NoDatabase: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -104,6 +107,9 @@ func TestSetupGoogleDriveAsksBeforeSaving(t *testing.T) {
 	root := filepath.Join(moduleRoot(t), "fixtures", "wordpress-site")
 	registered, err := application.Setup(SetupInput{Path: root, ID: "fixture-wordpress"})
 	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := application.Setup(SetupInput{ID: "fixture-wordpress", Root: registered.Site.Root, Name: registered.Site.Name}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := application.Setup(SetupInput{ID: "fixture-wordpress", Root: registered.Site.Root, NoDatabase: true}); err != nil {
@@ -313,6 +319,83 @@ func TestSetupNextNamesTheCommand(t *testing.T) {
 	_, err = application.Setup(SetupInput{ID: first.SiteID, Root: first.Site.Root, Host: "files.example", User: "backup", RemotePath: "/var/www/site"})
 	if err == nil || !strings.Contains(err.Error(), "set_location") {
 		t.Fatal(err)
+	}
+}
+
+func TestSetupRequiresRootAndOrder(t *testing.T) {
+	application := openTest(t)
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "note.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	first, err := application.Setup(SetupInput{Path: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.Next == nil || first.Next.Step != "name" {
+		t.Fatalf("%#v", first.Next)
+	}
+	if _, err := application.Setup(SetupInput{ID: first.SiteID, Name: "No Root"}); err == nil || !strings.Contains(err.Error(), "--root") {
+		t.Fatal(err)
+	}
+	if _, err := application.Setup(SetupInput{ID: first.SiteID, Backup: true}); err == nil || !strings.Contains(err.Error(), "--root") {
+		t.Fatal(err)
+	}
+	named, err := application.Setup(SetupInput{ID: first.SiteID, Root: first.Site.Root, Name: "Ordered"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if named.Next == nil || named.Next.Step != "database" {
+		t.Fatalf("%#v", named.Next)
+	}
+	if _, err := application.Setup(SetupInput{ID: first.SiteID, Root: first.Site.Root, Remote: "none"}); err == nil || !strings.Contains(err.Error(), "database") {
+		t.Fatal(err)
+	}
+	if _, err := application.Setup(SetupInput{ID: first.SiteID, Root: first.Site.Root, Backup: true}); err == nil || !strings.Contains(err.Error(), "database") {
+		t.Fatal(err)
+	}
+	if _, err := application.Setup(SetupInput{ID: first.SiteID, Root: first.Site.Root, NoDatabase: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := application.Setup(SetupInput{ID: first.SiteID, Root: first.Site.Root, Remote: "none"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := application.Setup(SetupInput{ID: first.SiteID, Root: first.Site.Root, NoSchedule: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := application.Setup(SetupInput{ID: first.SiteID, NoBackup: true}); err == nil || !strings.Contains(err.Error(), "--root") {
+		t.Fatal(err)
+	}
+	ready, err := application.Setup(SetupInput{ID: first.SiteID, Root: first.Site.Root, NoBackup: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ready.Phase != "ready" {
+		t.Fatalf("%#v", ready)
+	}
+}
+
+func TestSetupReusesRelativePath(t *testing.T) {
+	application := openTest(t)
+	abs := filepath.Join(moduleRoot(t), "fixtures", "wordpress-site")
+	first, err := application.Setup(SetupInput{Path: abs, Name: "Fixture WordPress", ID: "fixture-wordpress"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(cwd) })
+	if err := os.Chdir(moduleRoot(t)); err != nil {
+		t.Fatal(err)
+	}
+	again, err := application.Setup(SetupInput{Path: "fixtures/wordpress-site"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.SiteID != first.SiteID || !again.Reused {
+		t.Fatalf("%#v", again)
 	}
 }
 

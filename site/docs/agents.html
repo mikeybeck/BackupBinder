@@ -52,11 +52,14 @@
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder identify --query "Fixture WordPress"
 ./bin/backupbinder list_sites
 ./bin/backupbinder inspect_site --id SITE</code></pre>
-            <p>When the result has <code>access.ask_user</code> set, ask how this machine reaches the site, then ask only for that option's fields. A hostname is not a local directory. Supply the host, user, path, and keys you were given. Do not fill in ones you were not given.</p>
+            <p>When the result has <code>access.ask_user</code> set, ask how this machine reaches the site, then ask only for that option's fields. A hostname is not a local directory. For SFTP, ask for host, user, and remote path only — SSH uses the keys already on this machine. Do not ask for an SSH password. Do not invent values you were not given.</p>
             <p><code>inspect_site</code> shows one site, its last run, restore status, and the cron line. Read the root before you change anything.</p>
 
+            <h2>Setup phases</h2>
+            <p><code>setup</code> responses use <code>phase</code> <code>needs_input</code> (missing fields), <code>confirm</code> (accept or decline the current step), or <code>ready</code> (stop). Answer only what the current <code>next.step</code> asks for. Include <code>--id</code> and <code>--root</code> once the site exists. Decline destination upload with <code>--remote none</code>.</p>
+
             <h2>Changes need the id and the root</h2>
-            <p><code>create_backup</code>, <code>set_schedule</code>, <code>add_destination</code>, <code>set_database</code>, <code>test_restore</code>, and <code>restore_backup</code> refuse to run unless <code>--root</code> is that site's root. <code>setup</code> registers a new site, or returns the site that already uses that directory. A backup, a schedule change, and a remote upload wait until the caller asks for them.</p>
+            <p>Mutations refuse to run unless <code>--root</code> is that site's root: <code>create_backup</code>, every <code>set_*</code>, <code>add_destination</code>, <code>remove_destination</code>, <code>remove_site</code>, <code>apply_retention</code>, <code>test_restore</code>, <code>restore_backup</code>, and each <code>setup</code> step after the site exists. <code>setup</code> registers a new site, or returns the site that already uses that directory. A backup, a schedule change, and a remote upload wait until the caller asks for the current setup step.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder create_backup --id SITE --root /path/to/site</code></pre>
             <p><code>create_backup</code> waits until the backup finishes, unless you pass <code>--detach</code>. After <code>--detach</code>, poll <code>inspect_site</code> for <code>last_run.progress</code> and <code>last_run.ok</code>.</p>
             <p>A few more commands you will use, with their flags printed by <code>agent</code>: <code>verify_backup</code> checks a snapshot, <code>list_backups</code> lists runs, <code>compare_backups</code> takes two run ids, and <code>explain_failure</code> reads the last failure.</p>

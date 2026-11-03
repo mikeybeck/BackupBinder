@@ -38,7 +38,7 @@ func (a *App) SetDatabase(siteID string, in DatabaseInput) (model.Site, error) {
 			return site, nil
 		}
 		if model.DatabaseSource(site) == nil {
-			return model.Site{}, fail.New("bad_database", "The database dump is off. Pass --enabled true to turn it on.")
+			return model.Site{}, fail.New("bad_database", "The database dump is off. Pass --enabled to turn it on.")
 		}
 		on := true
 		in.Enabled = &on

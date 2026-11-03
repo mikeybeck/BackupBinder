@@ -54,11 +54,12 @@
             </ol>
 
             <h2>Build</h2>
-            <p>You need Go to compile the program. BackupBinder does not download restic for you — put restic on <code>PATH</code> or under <code>.tools/</code>.</p>
+            <p>You need Go to compile the program. The <code>backupbinder</code> binary does not download restic by itself — put restic on <code>PATH</code>, under <code>.tools/</code>, or set <code>BACKUPBINDER_RESTIC</code>. In this repository checkout, <code>./run setup</code> (or <code>./run deps</code>) can download restic into <code>.tools/</code> and build the binary for you.</p>
             <p>From a checkout of the repository:</p>
             <pre class="sheet" tabindex="0"><code>git clone https://github.com/mikeybeck/BackupBinder.git
 cd BackupBinder
-go build -o bin/backupbinder ./cmd/backupbinder</code></pre>
+./run setup
+# or: go build -o bin/backupbinder ./cmd/backupbinder</code></pre>
             <p>The examples below assume you are in that directory and the binary is <code>bin/backupbinder</code>.</p>
 
             <h2>Where the data goes</h2>
@@ -79,7 +80,7 @@ go build -o bin/backupbinder ./cmd/backupbinder</code></pre>
             <p>A site that lives on a server is copied here with rsync over SSH, then archived. Those two programs come from the system. SFTP uses the SSH keys already on this machine. There is no field for an SSH password.</p>
 
             <h2>See what this machine has</h2>
-            <p><code>doctor</code> prints the data directory, whether restic, rclone, rsync, and ssh were found, an MCP config, and the cron line you would install yourself. It runs when restic is missing. It does not install anything.</p>
+            <p><code>doctor</code> prints the data directory, whether restic, rclone, rsync, ssh, mysqldump, and <code>wp</code> were found, an MCP config, and the cron line you would install yourself. It runs when restic is missing. It does not install anything. A backup needs restic (<code>ready</code>). Live WordPress dumps also need <code>wp</code> or <code>mysqldump</code>; the shipped fixture uses a <code>database.sql</code> file instead.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder doctor</code></pre>
             <p>The backup path is ready when restic is found. <code>mcp</code> does not start until then. The cron line in the report is text for you to install. <code>doctor</code> does not add it to crontab.</p>
 

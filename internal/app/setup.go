@@ -317,7 +317,8 @@ func (a *App) registerRemote(in SetupInput) (model.Site, bool, error) {
 
 func (a *App) confirmSetup(site model.Site, in SetupInput, created bool) error {
 	editingLocation := !created && (in.Step == "location" || (hasStep(site, "location") && (in.Path != "" || (in.Remote == "" && sftpReady(in)))))
-	if !editingLocation && !in.Backup && !in.Schedule && !in.NoSchedule && !in.Database && !in.NoDatabase && in.Remote == "" {
+	nameChange := !created && in.Name != ""
+	if !editingLocation && !nameChange && !in.Backup && !in.NoBackup && !in.Schedule && !in.NoSchedule && !in.Database && !in.NoDatabase && in.Remote == "" {
 		return nil
 	}
 	_, err := a.ConfirmSite(site.ID, in.Root)
@@ -428,6 +429,9 @@ func (a *App) settleDatabase(site *model.Site, in SetupInput) (*SetupNext, error
 	if in.Step != "database" && !hasStep(*site, "database") {
 		return nil, nil
 	}
+	if in.Step != "database" && nextStep(site.Setup) != "database" {
+		return nil, fail.New("bad_command", "The next setup step is "+nextStep(site.Setup)+". Finish that step before the database choice.")
+	}
 	pending := dropStep(site.Setup, "database")
 	if in.NoDatabase {
 		saved, err := a.SetDatabase(site.ID, DatabaseInput{Enabled: boolPtr(false)})
@@ -484,6 +488,9 @@ func (a *App) settleDestination(site *model.Site, in SetupInput) (*SetupNext, er
 	if in.Step != "destination" && !hasStep(*site, "destination") {
 		return nil, nil
 	}
+	if in.Step != "destination" && nextStep(site.Setup) != "destination" {
+		return nil, fail.New("bad_command", "The next setup step is "+nextStep(site.Setup)+". Finish that step before choosing a destination.")
+	}
 	if in.Remote == "none" {
 		site.Setup = dropStep(site.Setup, "destination")
 		return nil, nil
@@ -521,6 +528,9 @@ func (a *App) settleSchedule(site *model.Site, in SetupInput) error {
 	if in.Step != "schedule" && !hasStep(*site, "schedule") {
 		return nil
 	}
+	if in.Step != "schedule" && nextStep(site.Setup) != "schedule" {
+		return fail.New("bad_command", "The next setup step is "+nextStep(site.Setup)+". Finish that step before the schedule choice.")
+	}
 	cron := in.Cron
 	if in.Schedule && cron == "" {
 		cron = defaultCron
@@ -552,6 +562,9 @@ func (a *App) settleBackup(site *model.Site, in SetupInput) error {
 	if in.Step != "backup" && !hasStep(*site, "backup") {
 		return nil
 	}
+	if in.Step != "backup" && nextStep(site.Setup) != "backup" {
+		return fail.New("bad_command", "The next setup step is "+nextStep(site.Setup)+". Finish that step before the first backup choice.")
+	}
 	if in.Backup {
 		if _, err := a.CreateBackup(site.ID); err != nil {
 			return err
@@ -566,9 +579,9 @@ func (a *App) siteByRoot(root string) (model.Site, bool, error) {
 	if err != nil {
 		return model.Site{}, false, err
 	}
-	root = filepath.Clean(root)
+	root = absClean(root)
 	for _, site := range sites {
-		if filepath.Clean(site.Root) == root {
+		if absClean(site.Root) == root {
 			return site, true, nil
 		}
 	}
@@ -674,7 +687,7 @@ func destinationConfirmReason(site model.Site) string {
 			reason += " " + dest.ID + " is saved and enabled."
 			continue
 		}
-		reason += " " + dest.ID + " is saved but disabled. Call set_destination --id " + site.ID + " --root " + site.Root + " --destination " + dest.ID + " --enabled true to upload."
+		reason += " " + dest.ID + " is saved but disabled. Call set_destination --id " + site.ID + " --root " + site.Root + " --destination " + dest.ID + " --enabled to upload."
 	}
 	return reason
 }
@@ -683,7 +696,7 @@ func noteReuse(result SetupResult, site model.Site, in SetupInput, created bool)
 	if created || in.Path == "" || site.Root == "" {
 		return result
 	}
-	if filepath.Clean(in.Path) != filepath.Clean(site.Root) {
+	if absClean(in.Path) != absClean(site.Root) {
 		return result
 	}
 	result.Reused = true
@@ -705,16 +718,16 @@ func rejectClosed(site model.Site, in SetupInput) error {
 		return fail.New("bad_command", "The name is already "+site.Name+". Call set_name --id "+id+" --root "+root+" --name NAME. The id stays "+id+".")
 	}
 	if !hasStep(site, "database") && databaseChange(in) {
-		return fail.New("bad_command", "The database setting is already saved. Call set_database --id "+id+" --root "+root+" --enabled true --name NAME --user USER --host HOST, or --enabled false for files only. Do not print the password.")
+		return fail.New("bad_command", "The database setting is already saved. Call set_database --id "+id+" --root "+root+" --enabled --name NAME --user USER --host HOST, or --enabled=false for files only. Do not print the password.")
 	}
 	if !hasStep(site, "destination") && in.Remote != "" {
 		return fail.New("bad_command", "The destination step is already closed. Call add_destination --id "+id+" --root "+root+" --kind "+in.Remote+".")
 	}
 	if !hasStep(site, "destination") && in.EnabledSet && in.Remote == "" {
-		return fail.New("bad_command", "Upload is changed with set_destination. Call inspect_site --id "+id+", then set_destination --id "+id+" --root "+root+" --destination DEST --enabled true.")
+		return fail.New("bad_command", "Upload is changed with set_destination. Call inspect_site --id "+id+", then set_destination --id "+id+" --root "+root+" --destination DEST --enabled.")
 	}
 	if !hasStep(site, "schedule") && (in.Schedule || in.NoSchedule || in.Cron != "") {
-		return fail.New("bad_command", "The schedule is already saved. Call set_schedule --id "+id+" --root "+root+" --cron EXPR --enabled true, or --enabled false to turn it off.")
+		return fail.New("bad_command", "The schedule is already saved. Call set_schedule --id "+id+" --root "+root+" --cron EXPR --enabled, or --enabled=false to turn it off.")
 	}
 	if !hasStep(site, "backup") && (in.Backup || in.NoBackup) {
 		return fail.New("bad_command", "Setup already finished the backup step. Call create_backup --id "+id+" --root "+root+" to take another backup.")
@@ -732,7 +745,15 @@ func locationChange(site model.Site, in SetupInput) bool {
 	if in.Path == "" {
 		return false
 	}
-	return filepath.Clean(in.Path) != filepath.Clean(site.Root)
+	return absClean(in.Path) != absClean(site.Root)
+}
+
+func absClean(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return filepath.Clean(path)
+	}
+	return filepath.Clean(abs)
 }
 
 func databaseChange(in SetupInput) bool {

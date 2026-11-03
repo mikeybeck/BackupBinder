@@ -36,17 +36,17 @@ type Catalog struct {
 	Commands     []Command `json:"commands"`
 }
 
-const instructions = "A new site is only setup until phase is ready. An existing site is identify, then inspect_site. Call set_*, add_destination, create_backup, or restore_backup only when the user asked for that change. Before backing up an existing site by name, call identify with the exact name the user used. If access.ask_user is true, ask the user how this machine reaches the site, then ask only for that option's fields. Do not back up a different local directory. If the user points at a directory or a server, call setup with that location, then ask only what next describes and call setup again. When next.options is set, ask which one applies and send exactly one option. Do not send every field from every option. --path is a directory on this machine. A server is --host, --user, and --remote-path. Do not invent host, user, path, or keys. Do not pass a directory and a server together. SFTP uses the SSH keys already on this machine. Do not ask for an SSH password. When next.accept and next.decline are set, pass one of those flags on the next command. --no-database, --remote none, --no-schedule, and --no-backup decline that step. Include --id and --root from the result whenever the site exists. Stop when phase is ready. A backup, schedule change, destination change, retention change, or database setting change also requires that site's id and root. If a tool returns phase needs_input, ask the user for each field in next.fields and call the tool again with their answers. Never print database passwords, access keys, or secret keys. Run doctor to see whether restic, rclone, rsync, and ssh are installed. doctor runs even when restic is missing. create_backup blocks until the backup finishes unless --detach is set; then poll inspect_site last_run.progress and last_run.ok. run_scheduled is the cron command and blocks until due sites finish. The schedule line is not installed for you. test_restore and restore_backup block until the restore finishes unless --detach is set; then poll inspect_site restore."
+const instructions = "A new site is only setup until phase is ready. An existing site is identify, then inspect_site. Call set_*, add_destination, create_backup, or restore_backup only when the user asked for that change. Before backing up an existing site by name, call identify with the exact name the user used. If access.ask_user is true, ask the user how this machine reaches the site, then ask only for that option's fields. Do not back up a different local directory. If the user points at a directory or a server, call setup with that location, then ask only what next describes and call setup again. When next.options is set, ask which one applies and send exactly one option. Do not send every field from every option. --path is a directory on this machine. A server is --host, --user, and --remote-path. Do not invent host, user, path, or keys. Do not pass a directory and a server together. SFTP uses the SSH keys already on this machine. Do not ask for an SSH password. When next.accept and next.decline are set, pass one of those flags on the next command. --no-database, --remote none, --no-schedule, and --no-backup decline that step. Include --id and --root from the result whenever the site exists. phase may be needs_input, confirm, or ready. Answer only the current next.step. Stop when phase is ready. A backup, schedule change, destination change, retention change, or database setting change also requires that site's id and root. If a tool returns phase needs_input, ask the user for each field in next.fields and call the tool again with their answers. Never print database passwords, access keys, secret keys, or restic passwords. test_restore and restore_backup write only into an empty scratch directory. Refuse the live site root, other registered site roots, and restic repositories. Omit --scratch to create one under the data home, or pass a fresh empty directory. Run doctor to see whether restic, rclone, rsync, ssh, mysqldump, and wp are installed. doctor ready means restic was found. doctor runs even when restic is missing. create_backup blocks until the backup finishes unless --detach is set; then poll inspect_site last_run.progress and last_run.ok. run_scheduled is the cron command and blocks until due sites finish. The schedule line is not installed for you. test_restore and restore_backup block until the restore finishes unless --detach is set; then poll inspect_site restore."
 
 // Commands is the stable list. Tool is false for commands that do not return to the caller.
 var Commands = []Command{
 	{Name: "agent", Summary: "Print this catalog.", Tool: true},
-	{Name: "doctor", Summary: "Report the data home, restic, rclone, rsync, ssh, and the MCP config. Runs even when restic is missing. Does not install anything.", Tool: true},
-	{Name: "setup", Summary: "Walk through backup setup. --path is a directory on this machine. A server is --host, --user, and --remote-path. Each response says which decision is next. --remote-path is also the remote directory for a destination.", Tool: true, Flags: []Flag{
+	{Name: "doctor", Summary: "Report the data home, restic, rclone, rsync, ssh, mysqldump, wp, and the MCP config. ready means restic was found. Runs even when restic is missing. Does not install anything.", Tool: true},
+	{Name: "setup", Summary: "Walk through backup setup. --path is a directory on this machine. A server is --host, --user, and --remote-path. Each response says which decision is next. On the destination step, --remote-path is the destination folder; for a server location it is the site path on that host.", Tool: true, Flags: []Flag{
 		{Name: "path", Placeholder: "DIR", Description: "site directory"},
 		{Name: "name", Placeholder: "NAME", Description: "display name"},
 		{Name: "id", Placeholder: "ID", Description: "site id"},
-		{Name: "root", Placeholder: "DIR", Description: "exact root from identify; required before backup, schedule, or destination changes"},
+		{Name: "root", Placeholder: "DIR", Description: "exact root from identify; required for every setup step after the site exists"},
 		{Name: "backup", Bool: true, Description: "take a local backup now"},
 		{Name: "schedule", Bool: true, Description: "enable the schedule"},
 		{Name: "cron", Placeholder: "EXPR", Description: "five cron fields; default is 15 3 * * *"},
@@ -112,7 +112,7 @@ var Commands = []Command{
 	{Name: "set_database", Summary: "Change one saved setting. Choose whether each backup includes a database dump. Optionally set name, user, host, and a password saved under secrets. The password is never printed back.", Tool: true, Flags: []Flag{
 		{Name: "id", Placeholder: "ID", Description: "site id", Required: true},
 		{Name: "root", Placeholder: "DIR", Description: "exact root from identify", Required: true},
-		{Name: "enabled", Bool: true, Description: "include a database dump. Omit to leave the saved choice. Pass false for files only."},
+		{Name: "enabled", Bool: true, Description: "include a database dump. Omit to leave the saved choice. Pass --enabled=false for files only."},
 		{Name: "name", Placeholder: "NAME", Description: "database name"},
 		{Name: "user", Placeholder: "USER", Description: "database user"},
 		{Name: "host", Placeholder: "HOST", Description: "database host, host:port, or host:/socket"},
@@ -232,6 +232,7 @@ func CatalogDocument() Catalog {
 		}
 		flags := make([]Flag, len(cmd.Flags))
 		copy(flags, cmd.Flags)
+		annotateDestination := cmd.Name == "setup" || cmd.Name == "add_destination" || cmd.Name == "set_destination"
 		for j := range flags {
 			switch {
 			case flags[j].Name == "remote" && flags[j].Placeholder == "KIND":
@@ -239,8 +240,10 @@ func CatalogDocument() Catalog {
 			case flags[j].Name == "kind" && flags[j].Placeholder == "KIND":
 				flags[j].Placeholder = ids
 			}
-			if note := destination.AppliesTo(flags[j].Name); note != "" {
-				flags[j].Description += " " + note
+			if annotateDestination {
+				if note := destination.AppliesTo(flags[j].Name); note != "" {
+					flags[j].Description += " " + note
+				}
 			}
 		}
 		commands[i].Flags = flags
@@ -499,7 +502,7 @@ func Execute(application *app.App, name string, args map[string]any) (any, error
 			}
 			for _, dest := range site.Destinations {
 				if dest.ID == asString(args, "destination") {
-					return map[string]any{"ok": true, "destination": dest, "unchanged": true, "note": "Pass a field to change, or --enabled true or --enabled false. Omitted values were left as stored."}, nil
+					return map[string]any{"ok": true, "destination": dest, "unchanged": true, "note": "Pass a field to change, or --enabled / --enabled=false. Omitted values were left as stored."}, nil
 				}
 			}
 			return nil, fail.New("bad_destination", "Destination "+asString(args, "destination")+" was not found on this site.")

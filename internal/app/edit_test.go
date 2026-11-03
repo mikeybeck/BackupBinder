@@ -77,7 +77,7 @@ func TestSetDatabaseOmitEnabledKeepsDump(t *testing.T) {
 	if _, err := application.SetDatabase("notes", DatabaseInput{Enabled: boolPtr(false)}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := application.SetDatabase("notes", DatabaseInput{Password: "nope"}); err == nil || !strings.Contains(err.Error(), "--enabled true") {
+	if _, err := application.SetDatabase("notes", DatabaseInput{Password: "nope"}); err == nil || !strings.Contains(err.Error(), "--enabled") {
 		t.Fatal(err)
 	}
 }

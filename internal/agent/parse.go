@@ -3,14 +3,24 @@ package agent
 import (
 	"flag"
 	"fmt"
+	"strings"
 )
 
 // Parse reads CLI flags for a catalog command into a map keyed by flag name.
+// Boolean flags accept --flag, --flag=true/false, or --flag true/false so a
+// following true/false is not treated as the end of the flag list.
 func Parse(name string, argv []string) (map[string]any, error) {
 	cmd, ok := Lookup(name)
 	if !ok {
 		return nil, fmt.Errorf("unknown command %s", name)
 	}
+	boolNames := map[string]bool{}
+	for _, f := range cmd.Flags {
+		if f.Bool {
+			boolNames[f.Name] = true
+		}
+	}
+	argv = normalizeBoolArgv(boolNames, argv)
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	strings := map[string]*string{}
 	bools := map[string]*bool{}
@@ -38,6 +48,29 @@ func Parse(name string, argv []string) (map[string]any, error) {
 		}
 	}
 	return out, nil
+}
+
+func normalizeBoolArgv(boolNames map[string]bool, argv []string) []string {
+	if len(boolNames) == 0 || len(argv) == 0 {
+		return argv
+	}
+	out := make([]string, 0, len(argv))
+	for i := 0; i < len(argv); i++ {
+		arg := argv[i]
+		if strings.HasPrefix(arg, "--") && !strings.Contains(arg, "=") {
+			name := strings.TrimPrefix(arg, "--")
+			if boolNames[name] && i+1 < len(argv) {
+				next := argv[i+1]
+				if next == "true" || next == "false" || next == "1" || next == "0" {
+					out = append(out, arg+"="+next)
+					i++
+					continue
+				}
+			}
+		}
+		out = append(out, arg)
+	}
+	return out
 }
 
 func asString(args map[string]any, key string) string {

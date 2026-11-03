@@ -15,6 +15,11 @@ func TestCatalogIncludesSetup(t *testing.T) {
 	if !doc.OK || doc.Instructions == "" {
 		t.Fatal(doc.Instructions)
 	}
+	for _, needle := range []string{"scratch", "restic password", "phase may be", "mysqldump"} {
+		if !strings.Contains(doc.Instructions, needle) {
+			t.Fatalf("instructions missing %q", needle)
+		}
+	}
 	found := false
 	for _, cmd := range doc.Commands {
 		if cmd.Name == "setup" {
@@ -42,6 +47,27 @@ func TestCatalogIncludesSetup(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("setup missing")
+	}
+}
+
+func TestCatalogDestinationNotesStayOnDestinationCommands(t *testing.T) {
+	doc := CatalogDocument()
+	for _, cmd := range doc.Commands {
+		for _, flag := range cmd.Flags {
+			hasNote := strings.Contains(flag.Description, "Applies when the destination kind is")
+			switch cmd.Name {
+			case "setup", "add_destination", "set_destination":
+				if flag.Name == "host" || flag.Name == "bucket" || flag.Name == "access-key" {
+					if !hasNote {
+						t.Fatalf("%s --%s missing destination note: %q", cmd.Name, flag.Name, flag.Description)
+					}
+				}
+			default:
+				if hasNote {
+					t.Fatalf("%s --%s should not have destination note: %q", cmd.Name, flag.Name, flag.Description)
+				}
+			}
+		}
 	}
 }
 

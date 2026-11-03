@@ -368,6 +368,18 @@ func TestWizardLocationHasEveryField(t *testing.T) {
 		}
 	}
 
+	empty := postForm(t, handler, "/setup", url.Values{"kind": {"local"}, "local_path": {""}})
+	if empty.Code != http.StatusOK {
+		t.Fatalf("empty path %d", empty.Code)
+	}
+	emptyBody := empty.Body.String()
+	if !strings.Contains(emptyBody, "Choose a directory on this machine") {
+		t.Fatalf("expected human empty-path message, got %s", emptyBody)
+	}
+	if strings.Contains(emptyBody, "Pass --path") || strings.Contains(emptyBody, "Include --id") {
+		t.Fatalf("agent CLI prose leaked into UI: %s", emptyBody)
+	}
+
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "note.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
@@ -381,10 +393,14 @@ func TestWizardLocationHasEveryField(t *testing.T) {
 		t.Fatalf("expected size notice in %s", loc)
 	}
 	namePage := get(t, handler, loc)
-	if namePage.Code != http.StatusOK || !strings.Contains(namePage.Body.String(), `name="name"`) || !strings.Contains(namePage.Body.String(), "Back") {
-		t.Fatalf("name step %d %s", namePage.Code, namePage.Body.String())
+	nameBody := namePage.Body.String()
+	if namePage.Code != http.StatusOK || !strings.Contains(nameBody, `name="name"`) || !strings.Contains(nameBody, "Back to Where the files are") {
+		t.Fatalf("name step %d %s", namePage.Code, nameBody)
 	}
-	if !strings.Contains(namePage.Body.String(), "Likely backup size") {
+	if !strings.Contains(nameBody, "Name · step 2 of 6") {
+		t.Fatalf("wizard progress missing: %s", nameBody)
+	}
+	if !strings.Contains(nameBody, "Likely backup size") {
 		t.Fatal("size notice missing from name step")
 	}
 }

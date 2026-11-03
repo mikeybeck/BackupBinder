@@ -49,11 +49,11 @@
             <p>Both commands need the site's id and its exact root. <code>test_restore</code> extracts the snapshot, compares the files to the manifest, and records that the check passed. <code>restore_backup</code> extracts the snapshot into the folder you name.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder test_restore --id SITE --root /path/to/site
 ./bin/backupbinder restore_backup --id SITE --root /path/to/site --scratch /tmp/empty-scratch</code></pre>
-            <p>Omit <code>--scratch</code> and the program creates a new empty directory under <code>var/scratch/&lt;site id&gt;/</code>. If you pass <code>--scratch</code>, that path has to be a directory with nothing in it. A path that does not exist yet is created. A path that already has files is refused. A path that exists and is not a directory is refused.</p>
+            <p>Omit <code>--scratch</code> and the program creates a new empty directory under <code>var/scratch/&lt;site id&gt;/</code> (unique per call, including fractional seconds). If you pass <code>--scratch</code>, that path has to be a directory with nothing in it. A path that does not exist yet is created. A path that already has files is refused. A path that exists and is not a directory is refused.</p>
             <p>Without <code>--detach</code>, the command waits until the restore finishes. With <code>--detach</code>, poll <code>inspect_site</code> for the restore status.</p>
 
             <h2>Paths that are refused</h2>
-            <p>The scratch path cannot be the live site, a directory inside it, or a parent directory that contains it. It cannot be the restic repository either. Those refusals are there so a restore cannot overwrite the site you are backing up, or the archive itself.</p>
+            <p>The scratch path cannot be the live site, a directory inside it, or a parent directory that contains it. It cannot be this site's restic repository, or another registered site's root or repository. Those refusals are there so a restore cannot overwrite a live site you are backing up, or an archive.</p>
             <p>A path the program refuses is not used. If the files come back and do not match the manifest, the scratch directory is left in place and the live site is left unwritten. The error message names what failed.</p>
 
             <h2>Restore confidence</h2>
