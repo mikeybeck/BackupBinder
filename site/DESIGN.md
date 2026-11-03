@@ -29,9 +29,9 @@ typography:
     letterSpacing: "-0.03em"
   headline:
     fontFamily: "\"Archivo\", system-ui, sans-serif"
-    fontSize: "clamp(1.75rem, 4.2vw, 2.65rem)"
+    fontSize: "clamp(1.55rem, 3.6vw, 2.15rem)"
     fontWeight: 800
-    lineHeight: 1.12
+    lineHeight: 1.18
     letterSpacing: "-0.025em"
   title:
     fontFamily: "\"Archivo\", system-ui, sans-serif"
@@ -68,13 +68,13 @@ rounded:
   folder-tab: "4px 4px 0 0"
   folder: "0 10px 4px 4px"
   peek: "7px 7px 0 0"
-  handle: "999px"
+  handle: "2px"
   stamp: "0"
 spacing:
   pad: "clamp(1.25rem, 4vw, 3.5rem)"
   section-gap: "1.25rem"
   measure: "38rem"
-  cross-check-max: "36rem"
+  captions-max: "40rem"
   flow-max: "40rem"
   sheet-max: "44rem"
   breakpoint: "720px"
@@ -88,11 +88,6 @@ components:
   stamp-primary-hover:
     backgroundColor: "{colors.stamp-hover}"
     textColor: "{colors.cream}"
-  stamp-ghost:
-    backgroundColor: "transparent"
-    textColor: "{colors.stamp}"
-    rounded: "{rounded.stamp}"
-    padding: "0.85rem 1.25rem"
   hanging-tab:
     backgroundColor: "{colors.manila-deep}"
     textColor: "{colors.ink}"
@@ -127,8 +122,8 @@ Depth comes from metal drawer chrome, hard folder borders, stacked manila layers
 **Key Characteristics:**
 - Full-bleed graphite metal drawer; manila folder faces with kraft spine and tab
 - Hanging uppercase tabs as primary nav; brand is a kraft tab and hero display name
-- Rubber-stamp primary CTA (solid teal, hard border, slight rotate); dashed ghost secondary
-- Trust as typed cross-check labels and ruled lists — not metric cards
+- Rubber-stamp primary CTA (solid teal, hard border, slight rotate); GitHub is a quiet footer link
+- Trust as ruled folder captions plus a trust list — not hero metric tiles
 - Archivo + Source Sans 3; hard metal-deep borders throughout
 
 ## Colors
@@ -136,7 +131,7 @@ Depth comes from metal drawer chrome, hard folder borders, stacked manila layers
 Cabinet metal, manila paper, kraft brass tabs, and one stamp teal for decisive actions. Status green marks trust bullets only; focus blue is for keyboard rings alone.
 
 ### Primary
-- **Stamp Teal** (`stamp`): Primary CTA fill and ghost-stamp text. The action color — rare, decisive, rubber-ink.
+- **Stamp Teal** (`stamp`): Primary CTA fill. The action color — rare, decisive, rubber-ink.
 - **Stamp Teal Deep** (`stamp-hover`): Hover fill for the solid stamp.
 
 ### Secondary
@@ -149,7 +144,7 @@ Cabinet metal, manila paper, kraft brass tabs, and one stamp teal for decisive a
 - **Folder Cream** (`cream`): Command sheet surface and stamp label ink.
 - **Cabinet Ink** (`ink`): Primary text (matches metal-deep).
 - **Warm Ink Soft** (`ink-soft`): Lede and supporting copy on manila.
-- **File Mute** (`muted`): Subtitle and cross-check values.
+- **File Mute** (`muted`): Subtitle and start-aside copy.
 - **Handle Steel** (`handle`): Drawer pull bar.
 - **Foot Mist** / **Foot Mute** (`foot` / `foot-muted`): Footer type on metal.
 - **Selection Mint** (`selection`): Text selection wash.
@@ -159,7 +154,7 @@ Cabinet metal, manila paper, kraft brass tabs, and one stamp teal for decisive a
 - **Restore Green** (`ok`): Square markers on the trust list — prove-restore signal, not a fill system.
 
 ### Named Rules
-**The Stamp Is the Accent Rule.** Teal appears on CTAs (and ghost-stamp text). Kraft marks tabs, spines, and structural labels — do not swap their jobs or flood the page with either.
+**The Stamp Is the Accent Rule.** Teal appears on primary CTAs. Kraft marks tabs, spines, and structural labels — do not swap their jobs or flood the page with either.
 
 **The Manila Ground Rule.** Content lives on manila folder faces inside the metal drawer. Cream is for the command sheet inset, not a second full-page background.
 
@@ -174,8 +169,8 @@ Cabinet metal, manila paper, kraft brass tabs, and one stamp teal for decisive a
 **Character:** Archivo carries the typed-label, tab-index voice — heavy, slightly condensed, uppercase where it is chrome. Source Sans 3 carries the readable file contents: warm, open, never display-costumed.
 
 ### Hierarchy
-- **Display / brand** (800, `clamp(2.6rem, 7vw, 4.25rem)`, line-height 1): Hero product name only — largest signal in the first viewport.
-- **Headline** (800, `clamp(1.75rem, 4.2vw, 2.65rem)`, ~1.12, max ~16ch): Hero promise under the brand.
+- **Display / brand** (800, `clamp(2.6rem, 7vw, 4.25rem)`, line-height 1): Hero product name as the document `h1` — largest signal in the first viewport.
+- **Headline** (800, `clamp(1.55rem, 3.6vw, 2.15rem)`, ink-soft, max ~18ch): Hero promise under the brand — secondary to brand scale.
 - **Title** (800, `clamp(1.45rem, 3vw, 2rem)`, ~1.2, max ~22ch): Section folder `h2`.
 - **Door title** (800, ~1.05rem): Three-doors list headings.
 - **Body** (400, 1.0625rem / 1.5): Default copy; lede at 1.125rem, measure ~38rem.
@@ -186,7 +181,7 @@ Cabinet metal, manila paper, kraft brass tabs, and one stamp teal for decisive a
 ### Named Rules
 **The Brand Speaks First Rule.** In the hero, BackupBinder is display-scale; the headline must not overpower it. No kicker or eyebrow above the brand or headline.
 
-**The Typed Label Rule.** Uppercase Archivo labels are for chrome (tabs, stamps, cross-check keys, flow steps). Body sentences stay sentence case in Source Sans 3.
+**The Typed Label Rule.** Uppercase Archivo labels are for chrome (tabs, stamps, folder-caption keys, flow steps). Body sentences stay sentence case in Source Sans 3.
 
 ## Layout
 
@@ -211,7 +206,7 @@ Hybrid: tonal metal drawer + hard structural borders + layered manila shadows. S
 
 ## Shapes
 
-Tabs and peeks are open at the bottom (top radii only: tab ~5px, folder tab ~4px, peek ~7px). Folder faces use asymmetric radius (`0 10px 4px 4px`) with a kraft left spine (~0.85rem). Stamps and the cream command sheet are square-cornered. The drawer handle is a small pill (~999px). Primary stamp rests at ~`-1.4deg`; ghost stamp at ~`0.8deg`.
+Tabs and peeks are open at the bottom (top radii only: tab ~5px, folder tab ~4px, peek ~7px). Folder faces use asymmetric radius (`0 10px 4px 4px`) with a kraft left spine (~0.85rem). Stamps and the cream command sheet are square-cornered. The drawer handle is a hard metal bar (`2px` radius). Primary stamp rests at ~`-1.4deg`. GitHub is a quiet footer link, not a stamp.
 
 ### Named Rules
 **The Open Tab Rule.** Hanging tabs and peeks never close their bottom edge — they hang from the metal rail or the folder face.
@@ -254,15 +249,15 @@ Reading pages use the same drawer, one open folder, and the cream command sheet.
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the first viewport as one open folder: brand, one headline, one lede, stamp CTA group, cross-check, and next-folder peek.
-- **Do** use hanging tabs for in-page nav and kraft for the active/brand tab.
+- **Do** keep the first viewport as one open folder: brand, one headline, one short lede, one primary stamp, and next-folder peek.
+- **Do** keep hanging tabs to four or fewer (BackupBinder, Docs, Trust, Get started); on small screens keep all four on a horizontal scroll rail. Only the `aria-current` tab gets kraft fill — brand uses a kraft inset ring when another section is current.
 - **Do** express sequences as ruled flow/doors/trust lists, not icon+heading card grids.
 - **Do** reserve stamp teal for CTAs and kraft for structural cabinet cues.
-- **Do** honor `prefers-reduced-motion` (instant hero in; no scroll hijacking).
+- **Do** keep the hero visible without JavaScript; motion is progressive enhancement only.
 
 ### Don't:
 - **Don't** rebuild this as the localhost Household Binder Operate UI (system UI sans, paper pane, left rail) — that system lives in the repo-root `DESIGN.md`.
 - **Don't** add kickers/eyebrows above brand or headlines.
-- **Don't** introduce soft purple/indigo washes, glass blurs, or metric/stat strips in the hero.
+- **Don't** put metric/stat strips or a Go build wall in the hero or Get started folder.
 - **Don't** use emoji or glyph icons for trust markers; keep the square ok markers or typed labels.
 - **Don't** invent testimonials, customers, or benchmarks; WordPress stays one addon, not the product story.

@@ -5,14 +5,18 @@
 
   if (hero) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      hero.classList.add("is-in");
-    } else {
-      requestAnimationFrame(() => hero.classList.add("is-in"));
+    if (!reduce) {
+      requestAnimationFrame(() => hero.classList.add("is-enter"));
     }
   }
 
   const setCurrent = (id) => {
+    // What / How have no rail tabs — clear current rather than lighting brand as "home".
+    if (id === "what" || id === "how") {
+      tabs.forEach((tab) => tab.removeAttribute("aria-current"));
+      return;
+    }
+
     tabs.forEach((tab) => {
       const href = tab.getAttribute("href") || "";
       const match = href === `#${id}` || (id === "top" && href === "#top");

@@ -21,6 +21,6 @@ Constraints: no invented testimonials/customers/benchmarks; WordPress is one add
 THESIS: The marketing page is an open filing-cabinet drawer — sites as labeled folders — so BackupBinder reads as household record-keeping on this machine, not a cloud backup dashboard of equal feature cards.  
 OWN-WORLD: Graphite metal drawer `#2a2e35`, manila folder `#e8dcc8`, kraft/brass tab `#c9a66b`, folder cream `#f7f1e6`, stamp teal `#0d6b5c`, ink `#1a1c20`; Archivo for display/tabs, Source Sans 3 for body; hard edges, typed labels, rubber-stamp CTA; no soft gradient washes.  
 STORY: Visitor understands local-first site archives with optional remotes and scratch restore; believes trust is checkable; clicks Get started.  
-FIRST VIEWPORT: Full-bleed drawer; metal hanging tabs as nav; one open folder face with BackupBinder (hero brand), one headline, one lede, Get started CTA; trust cross-check strip (last run / restore / destinations); next hanging folder peeks as “What it does”.  
+FIRST VIEWPORT: Full-bleed drawer; ≤4 metal hanging tabs; one open folder face with BackupBinder (hero brand), one headline, one short lede, one Get started stamp; next hanging folder peeks as “What it does”. Trust captions live in the Trust folder, not the hero. Get started ends on restore confidence, not a build sheet.  
 FORM: Filing Cabinet Tab Index (grounded #6); seed key `8fd0c73e`.  
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

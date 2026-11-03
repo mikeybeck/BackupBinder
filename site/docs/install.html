@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Install — BackupBinder</title>
-  <meta name="description" content="Build backupbinder, choose a data directory, and check that restic, rclone, rsync, and ssh are available."/>
+  <meta name="description" content="Install BackupBinder on this machine, check the tools, run a first backup, and prove a restore into empty scratch."/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
@@ -27,19 +27,34 @@
         <div class="folder__spine" aria-hidden="true"></div>
         <div class="folder__tab-label" aria-hidden="true">Install</div>
         <div class="folder__face">
-          <h1 id="doc-title">Build it on this machine.</h1>
-          <p class="lede">You need Go to compile the program, and restic to store the archive. BackupBinder does not download restic for you.</p>
+          <h1 id="doc-title">Install so you can prove a restore.</h1>
+          <p class="lede">The first win is not a compile. Build the program, check the tools, take a first backup, then prove a restore into an empty scratch folder. That check is how you know the archive is good.</p>
           <nav class="doc-index" aria-label="Handbook">
             <a href="index.html">Handbook</a>
             <a href="install.html" aria-current="page">Install</a>
-            <a href="first-backup.html">First backup</a>
-            <a href="restore.html">Restore</a>
-            <a href="schedules.html">Schedules</a>
-            <a href="destinations.html">Destinations</a>
-            <a href="agents.html">Agents</a>
+            <details class="doc-more">
+              <summary>All chapters</summary>
+              <div class="doc-more__list">
+                <a href="install.html" aria-current="page">Install</a>
+                <a href="first-backup.html">First backup</a>
+                <a href="restore.html">Restore</a>
+                <a href="schedules.html">Schedules</a>
+                <a href="destinations.html">Destinations</a>
+                <a href="agents.html">Agents</a>
+              </div>
+            </details>
           </nav>
           <div class="doc-prose">
+            <h2 id="first-win">First win</h2>
+            <ol>
+              <li>Build the binary (below).</li>
+              <li>Run <code>doctor</code> so restic is found.</li>
+              <li>Take a <a href="first-backup.html">first backup</a>.</li>
+              <li>Prove it with <a href="restore.html"><code>test_restore</code></a> into an empty scratch folder — never the live site.</li>
+            </ol>
+
             <h2>Build</h2>
+            <p>You need Go to compile the program. BackupBinder does not download restic for you — put restic on <code>PATH</code> or under <code>.tools/</code>.</p>
             <p>From a checkout of the repository:</p>
             <pre class="sheet" tabindex="0"><code>git clone https://github.com/mikeybeck/BackupBinder.git
 cd BackupBinder
@@ -72,9 +87,6 @@ go build -o bin/backupbinder ./cmd/backupbinder</code></pre>
             <p><code>serve</code> binds to this machine only.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder serve --host 127.0.0.1 --port 47831</code></pre>
             <p>Then open <a href="http://127.0.0.1:47831/">http://127.0.0.1:47831/</a>. From there, choose <strong>Set up a backup</strong>. The <a href="first-backup.html">first backup</a> page is the same walk, from the command line.</p>
-
-            <h2>License</h2>
-            <p>BackupBinder is free software under the GNU General Public License, version 3 or later. The text is the LICENSE file in the <a href="https://github.com/mikeybeck/BackupBinder">repository</a>.</p>
           </div>
           <nav class="doc-pager" aria-label="Adjacent pages">
             <a href="index.html"><span>Previous</span> Handbook</a>
@@ -86,7 +98,7 @@ go build -o bin/backupbinder ./cmd/backupbinder</code></pre>
 
     <footer class="drawer-foot">
       <p><strong>BackupBinder</strong> · Site backups on this machine</p>
-      <p class="muted">Open source. No cloud account required for a complete local backup.</p>
+      <p class="muted">Open source under GPL-3.0-or-later. No cloud account required for a complete local backup. · <a href="https://github.com/mikeybeck/BackupBinder">GitHub</a></p>
     </footer>
   </div>
 </body>
