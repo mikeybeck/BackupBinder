@@ -67,6 +67,7 @@ rounded:
   tab: "5px 5px 0 0"
   folder-tab: "4px 4px 0 0"
   folder: "0 10px 4px 4px"
+  door: "0 4px 4px 4px"
   peek: "7px 7px 0 0"
   handle: "2px"
   stamp: "0"
@@ -122,7 +123,7 @@ Depth comes from metal drawer chrome, hard folder borders, stacked manila layers
 **Key Characteristics:**
 - Full-bleed graphite metal drawer; manila folder faces with kraft spine and tab
 - Hanging uppercase tabs as primary nav; brand is a kraft tab and hero display name
-- Rubber-stamp primary CTA (solid teal, hard border, slight rotate); GitHub is a quiet footer link
+- Hero stamp verb is **See the first win** (`#start`); climax stamp is **Walk the install** (`docs/install.html#first-win`) — never the same verb for two destinations; Handbook is the docs tab; GitHub is a quiet footer link
 - Trust as ruled folder captions plus a trust list — not hero metric tiles
 - Archivo + Source Sans 3; hard metal-deep borders throughout
 
@@ -144,7 +145,7 @@ Cabinet metal, manila paper, kraft brass tabs, and one stamp teal for decisive a
 - **Folder Cream** (`cream`): Command sheet surface and stamp label ink.
 - **Cabinet Ink** (`ink`): Primary text (matches metal-deep).
 - **Warm Ink Soft** (`ink-soft`): Lede and supporting copy on manila.
-- **File Mute** (`muted`): Subtitle and start-aside copy.
+- **File Mute** (`muted`): Subtitles and secondary trust/docs pointers.
 - **Handle Steel** (`handle`): Drawer pull bar.
 - **Foot Mist** / **Foot Mute** (`foot` / `foot-muted`): Footer type on metal.
 - **Selection Mint** (`selection`): Text selection wash.
@@ -232,13 +233,23 @@ Tabs and peeks are open at the bottom (top radii only: tab ~5px, folder tab ~4px
 - Hover: kraft fill + `translateY(-2px)`
 - Mobile: slightly tighter type and padding; tabs wrap
 
-### Cross-check / Flow / Doors / Trust
-- Ruled dividers (`2px` section tops, `1px` row rules) — not equal cards
-- Cross-check: uppercase `dt` + muted `dd`
-- Trust list: small ok-green squares with metal-deep stroke as markers (not emoji or icon fonts)
+### Cross-check / Flow / Doors / Trust / Start
+- Each post-hero folder has a distinct job topology — not four copies of the same ruled list
+- Flow (`#what`): numbered drawer steps (`01`–`04` via counters) + kraft step labels
+- Doors (`#how`): three hanging flaps (kraft tab + manila-deep face), row from 720px — not icon+heading SaaS cards
+- Trust (`#trust`): cream checked sheet with hollow ok “Checked” stamp and exactly three caption rows (Archive / Restore / Remotes); handbook link for id+root and addons; extra air above the folder
+- Start (`#start`): cream First-win command sheet with wrapped `backupbinder` lines (`doctor`, `setup`, `test_restore`); step 2 is labeled Setup; **Walk the install** stamp exits to `docs/install.html#first-win`
+- Doors: visible `h3.door__tab` (not a duplicate hidden heading); door face radius `{rounded.door}`
+- Cross-check: uppercase `dt` + muted `dd` — the Trust face is the captions, not a second bullet wall
 
 ### Command Sheet
 - Cream inset with 3px metal-deep border; mono commands; no card chrome beyond the sheet
+
+### Hero Proof Sheet
+- Same cream sheet language as command sheets, slightly skewed on the hero face
+- Typed uppercase title (`test_restore · empty scratch`) + meta line; mono inventory rows (path · size · sha256); ok-green summary
+- Ruled dashed banner **Sample output · not a live run** above the inventory; hollow teal Match overlay; motion is progressive enhancement only
+- Never invent a real customer site or benchmark numbers as social proof
 
 ### Handbook (`site/docs/`)
 Reading pages use the same drawer, one open folder, and the cream command sheet. A typed index (uppercase Archivo, kraft underline, stamp underline on the current page) sits under the lede. Body copy stays on the 38rem measure. Section headings have more space above than below. Previous / next links are a ruled row at the bottom of the folder: small uppercase label, page name in Archivo. Docs pages do not repeat the landing hero entrance.
@@ -249,8 +260,8 @@ Reading pages use the same drawer, one open folder, and the cream command sheet.
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the first viewport as one open folder: brand, one headline, one short lede, one primary stamp, and next-folder peek.
-- **Do** keep hanging tabs to four or fewer (BackupBinder, Docs, Trust, Get started); on small screens keep all four on a horizontal scroll rail. Only the `aria-current` tab gets kraft fill — brand uses a kraft inset ring when another section is current.
+- **Do** keep the first viewport as one open folder: brand, one headline, one short lede, one cream proof sheet (example `test_restore` inventory + Match stamp), one primary stamp, and next-folder peek.
+- **Do** keep hanging tabs to four or fewer (BackupBinder, Handbook, Trust, First win); on small screens keep all four on a horizontal scroll rail with a visible thin scrollbar. Only rail destinations get `aria-current` — `#what` / `#how` clear current (do not map onto brand).
 - **Do** express sequences as ruled flow/doors/trust lists, not icon+heading card grids.
 - **Do** reserve stamp teal for CTAs and kraft for structural cabinet cues.
 - **Do** keep the hero visible without JavaScript; motion is progressive enhancement only.
@@ -258,6 +269,6 @@ Reading pages use the same drawer, one open folder, and the cream command sheet.
 ### Don't:
 - **Don't** rebuild this as the localhost Household Binder Operate UI (system UI sans, paper pane, left rail) — that system lives in the repo-root `DESIGN.md`.
 - **Don't** add kickers/eyebrows above brand or headlines.
-- **Don't** put metric/stat strips or a Go build wall in the hero or Get started folder.
+- **Don't** put metric/stat strips or a Go build wall in the hero or First win folder; the First win sheet shows only the three first-win commands.
 - **Don't** use emoji or glyph icons for trust markers; keep the square ok markers or typed labels.
 - **Don't** invent testimonials, customers, or benchmarks; WordPress stays one addon, not the product story.

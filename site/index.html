@@ -18,27 +18,43 @@
       <div class="handle" aria-hidden="true"></div>
       <nav class="hanging-tabs" aria-label="Primary">
         <a class="tab tab--brand" href="#top" aria-current="page">BackupBinder</a>
-        <a class="tab" href="docs/index.html">Docs</a>
+        <a class="tab" href="docs/index.html">Handbook</a>
         <a class="tab" href="#trust">Trust</a>
-        <a class="tab" href="#start">Get started</a>
+        <a class="tab" href="#start">First win</a>
       </nav>
     </header>
 
     <main id="main">
       <section class="folder folder--hero" id="top" aria-labelledby="hero-brand">
         <div class="folder__spine" aria-hidden="true"></div>
-        <div class="folder__face">
-          <h1 class="brand" id="hero-brand">BackupBinder</h1>
-          <p class="headline">Keep a site archive you can actually restore.</p>
-          <p class="lede">BackupBinder keeps an archive of a site on this machine. Copy it elsewhere if you want. Restore into an empty folder so you know the archive is good.</p>
-          <div class="cta-row">
-            <a class="stamp" href="docs/install.html#first-win">Get started</a>
+        <div class="folder__face hero-face">
+          <div class="hero-copy">
+            <h1 class="brand" id="hero-brand">BackupBinder</h1>
+            <p class="headline">Keep a site archive you can actually restore.</p>
+            <p class="lede">BackupBinder keeps an archive of a site on this machine. Restore into an empty folder so you know the archive is good. Copy it elsewhere only if you want.</p>
+          </div>
+          <aside class="proof" aria-label="Sample restore check into empty scratch">
+            <div class="proof__sheet sheet" role="group" aria-labelledby="proof-title">
+              <p class="proof__banner">Sample output · not a live run</p>
+              <p class="proof__title" id="proof-title">test_restore · empty scratch</p>
+              <p class="proof__meta">Example inventory · path · size · sha256</p>
+              <ul class="proof__rows">
+                <li class="proof__row"><span class="proof__path">site/index.html</span><span class="proof__size">12 448</span><span class="proof__hash">a3f1…c92</span></li>
+                <li class="proof__row"><span class="proof__path">site/styles.css</span><span class="proof__size">28 160</span><span class="proof__hash">8e2b…1d0</span></li>
+                <li class="proof__row"><span class="proof__path">manifest.json</span><span class="proof__size">884</span><span class="proof__hash">c01a…77f</span></li>
+              </ul>
+              <p class="proof__summary">3 paths · sizes match · hashes match</p>
+              <span class="proof__match" aria-hidden="true">Match</span>
+            </div>
+          </aside>
+          <div class="cta-row hero-cta">
+            <a class="stamp" href="#start">See the first win</a>
           </div>
         </div>
         <a class="folder-peek" href="#what">What it does</a>
       </section>
 
-      <section class="folder folder--section" id="what" aria-labelledby="what-title">
+      <section class="folder folder--section folder--flow" id="what" aria-labelledby="what-title">
         <div class="folder__spine" aria-hidden="true"></div>
         <div class="folder__tab-label" aria-hidden="true">What it does</div>
         <div class="folder__face">
@@ -55,7 +71,7 @@
             </li>
             <li>
               <strong>Copy out</strong>
-              <span>Optional destinations (SFTP, disk, S3, B2, Google Drive). With none enabled, the run never leaves this computer.</span>
+              <span>Optional destinations off this machine. With none enabled, the run never leaves this computer.</span>
             </li>
             <li>
               <strong>Prove restore</strong>
@@ -65,69 +81,95 @@
         </div>
       </section>
 
-      <section class="folder folder--section" id="how" aria-labelledby="how-title">
+      <section class="folder folder--section folder--doors" id="how" aria-labelledby="how-title">
         <div class="folder__spine" aria-hidden="true"></div>
         <div class="folder__tab-label" aria-hidden="true">How you use it</div>
         <div class="folder__face">
           <h2 id="how-title">The browser, the command line, or an agent.</h2>
-          <p class="section-lede">They run the same backup. Every command prints JSON, so a script or an agent can read the result. The browser is there for you to set a site up and to read the last run.</p>
+          <p class="section-lede">They run the same backup. Commands print JSON a script or agent can read. The browser is for setting a site up and reading the last run.</p>
           <ul class="doors">
-            <li>
-              <h3>Browser</h3>
-              <p><code>serve</code> on this machine. Set up a backup, then read the last run and whether a restore has been checked.</p>
+            <li class="door">
+              <h3 class="door__tab">Browser</h3>
+              <div class="door__face">
+                <p><code>serve</code> on this machine. Set up a backup, then read the last run and whether a restore has been checked.</p>
+              </div>
             </li>
-            <li>
-              <h3>Command line</h3>
-              <p>Setup, backup, check, and restore from the terminal. A failure comes back as JSON with a code and a message.</p>
+            <li class="door">
+              <h3 class="door__tab">Command line</h3>
+              <div class="door__face">
+                <p>Setup, backup, check, and restore from the terminal. A failure comes back as JSON with a code and a message.</p>
+              </div>
             </li>
-            <li>
-              <h3>Agent</h3>
-              <p>An agent talks to the same tools over stdio MCP. It names the exact site before it changes anything, and it asks you for a host, a user, or a key.</p>
+            <li class="door">
+              <h3 class="door__tab">Agent</h3>
+              <div class="door__face">
+                <p>An agent uses the same tools over MCP on this machine. It names the exact site before it changes anything, and it asks you for a host, a user, or a key. <a href="docs/agents.html">Agents in the handbook</a>.</p>
+              </div>
             </li>
           </ul>
         </div>
       </section>
 
-      <section class="folder folder--section" id="trust" aria-labelledby="trust-title">
+      <section class="folder folder--section folder--trust" id="trust" aria-labelledby="trust-title">
         <div class="folder__spine" aria-hidden="true"></div>
         <div class="folder__tab-label" aria-hidden="true">Trust</div>
         <div class="folder__face">
           <h2 id="trust-title">You can check that a restore works.</h2>
-          <p class="section-lede">A restore into an empty folder is how you know the archive is good. These rules are on every run.</p>
-          <dl class="folder-captions" aria-label="Archive facts">
-            <div>
-              <dt>Archive</dt>
-              <dd>Lives on this machine</dd>
-            </div>
-            <div>
-              <dt>Restore</dt>
-              <dd>Empty scratch only</dd>
-            </div>
-            <div>
-              <dt>Remotes</dt>
-              <dd>Optional copies</dd>
-            </div>
-          </dl>
-          <ul class="trust-list">
-            <li>A restore goes into an empty folder. The live site, a folder inside it, a parent of it, and the repository are refused.</li>
-            <li>Database passwords and destination secrets stay out of the site file and out of command output.</li>
-            <li>A change needs the site's id and its exact root.</li>
-            <li>A backup with no remote is finished. A remote is a copy of that archive.</li>
-            <li>WordPress is one shipped addon. A directory that matches no addon is files only.</li>
-          </ul>
+          <p class="section-lede">These rules are on every run.</p>
+          <div class="trust-sheet sheet" role="group" aria-labelledby="trust-sheet-title">
+            <p class="trust-sheet__title" id="trust-sheet-title">On every run</p>
+            <span class="trust-sheet__checked" aria-hidden="true">Checked</span>
+            <dl class="folder-captions" aria-label="Archive facts">
+              <div>
+                <dt>Archive</dt>
+                <dd>Lives on this machine. Secrets stay out of the site file and command output.</dd>
+              </div>
+              <div>
+                <dt>Restore</dt>
+                <dd>Empty scratch only. The live site and the repository are refused.</dd>
+              </div>
+              <div>
+                <dt>Remotes</dt>
+                <dd>Optional copies. With none enabled, a backup is finished on this computer.</dd>
+              </div>
+            </dl>
+            <p class="trust-more">Id and root matching, addons, and the full restore path are in the <a href="docs/index.html">handbook</a>.</p>
+          </div>
         </div>
       </section>
 
-      <section class="folder folder--section folder--last" id="start" aria-labelledby="start-title">
+      <section class="folder folder--section folder--start folder--last" id="start" aria-labelledby="start-title">
         <div class="folder__spine" aria-hidden="true"></div>
-        <div class="folder__tab-label" aria-hidden="true">Get started</div>
-        <div class="folder__face">
-          <h2 id="start-title">Install, back up, then prove a restore.</h2>
-          <p class="section-lede">The first win is <code>doctor</code>, a first backup, then <code>test_restore</code> into an empty scratch folder. That check is how you know the archive is good.</p>
-          <div class="cta-row">
-            <a class="stamp" href="docs/install.html#first-win">Get started</a>
+        <div class="folder__tab-label" aria-hidden="true">First win</div>
+        <div class="folder__face start-face">
+          <div class="start-copy">
+            <h2 id="start-title">Prove a restore on this machine.</h2>
+            <p class="section-lede">Three commands. The last one restores into empty scratch and checks the inventory — that match is the first win.</p>
           </div>
-          <p class="start-aside">The <a href="docs/install.html#first-win">install page</a> walks <code>doctor</code> → first backup → <code>test_restore</code>. Build and restic sit under that.</p>
+          <div class="start-panel sheet" tabindex="0" role="group" aria-labelledby="start-panel-title">
+            <p class="start-panel__title" id="start-panel-title">First win</p>
+            <ol class="start-steps">
+              <li>
+                <span class="start-steps__name">Doctor</span>
+                <pre class="start-cmd"><code>./bin/backupbinder doctor</code></pre>
+              </li>
+              <li>
+                <span class="start-steps__name">Setup</span>
+                <span class="start-steps__hint">Creates the first archive</span>
+                <pre class="start-cmd"><code>./bin/backupbinder setup
+  --path /path/to/site</code></pre>
+              </li>
+              <li>
+                <span class="start-steps__name">Test restore</span>
+                <pre class="start-cmd"><code>./bin/backupbinder test_restore
+  --id SITE
+  --root /path/to/site</code></pre>
+              </li>
+            </ol>
+          </div>
+          <div class="cta-row start-cta">
+            <a class="stamp" href="docs/install.html#first-win">Walk the install</a>
+          </div>
         </div>
       </section>
     </main>

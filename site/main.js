@@ -11,7 +11,7 @@
   }
 
   const setCurrent = (id) => {
-    // What / How have no rail tabs — clear current rather than lighting brand as "home".
+    // What / How have no rail tabs — clear current rather than lying via brand.
     if (id === "what" || id === "how") {
       tabs.forEach((tab) => tab.removeAttribute("aria-current"));
       return;
