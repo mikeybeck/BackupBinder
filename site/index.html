@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>BackupBinder - Site backups on this machine</title>
-  <meta name="description" content="BackupBinder keeps an archive of a site on this machine. Copy it elsewhere if you want. Restore into an empty folder. The handbook covers install, backup, restore, schedules, and agents."/>
+  <meta name="description" content="BackupBinder keeps a restic archive of a site on this machine, with an optional copy elsewhere and a restore check into an empty folder. Docs cover install, backup, restore, schedules, and agents."/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
@@ -18,9 +18,9 @@
       <div class="handle" aria-hidden="true"></div>
       <nav class="hanging-tabs" aria-label="Primary">
         <a class="tab tab--brand" href="#top" aria-current="page">BackupBinder</a>
-        <a class="tab" href="docs/index.html">Handbook</a>
+        <a class="tab" href="docs/index.html">Docs</a>
         <a class="tab" href="#trust">Trust</a>
-        <a class="tab" href="#start">First win</a>
+        <a class="tab" href="#start">Get started</a>
       </nav>
     </header>
 
@@ -30,12 +30,12 @@
         <div class="folder__face hero-face">
           <div class="hero-copy">
             <h1 class="brand" id="hero-brand">BackupBinder</h1>
-            <p class="headline">Keep a site archive you can actually restore.</p>
-            <p class="lede">BackupBinder keeps an archive of a site on this machine. Restore into an empty folder so you know the archive is good. Copy it elsewhere only if you want.</p>
+            <p class="headline">A site archive on this machine you can restore.</p>
+            <p class="lede">BackupBinder keeps a versioned archive of a site directory here. You can copy that archive somewhere else if you want to, but a backup with no remote is already finished. Restore into an empty folder away from the live site so you can tell the archive is good.</p>
           </div>
           <aside class="proof" aria-label="Sample restore check into empty scratch">
             <div class="proof__sheet sheet" role="group" aria-labelledby="proof-title">
-              <p class="proof__banner">Sample output · not a live run</p>
+              <p class="proof__banner">Sample output</p>
               <p class="proof__title" id="proof-title">test_restore · empty scratch</p>
               <p class="proof__meta">Example inventory · path · size · sha256</p>
               <ul class="proof__rows">
@@ -48,7 +48,7 @@
             </div>
           </aside>
           <div class="cta-row hero-cta">
-            <a class="stamp" href="#start">See the first win</a>
+            <a class="stamp" href="#start">Get started</a>
           </div>
         </div>
         <a class="folder-peek" href="#what">What it does</a>
@@ -59,23 +59,23 @@
         <div class="folder__tab-label" aria-hidden="true">What it does</div>
         <div class="folder__face">
           <h2 id="what-title">A backup has four parts.</h2>
-          <p class="section-lede">The site is a directory on this machine. Files are always included. A database dump is included when an addon, such as the WordPress one, says the site has a database.</p>
+          <p class="section-lede">The site is a directory on this machine. Files are always included; a database dump is added when an addon (for example WordPress) says the tree has a database.</p>
           <ol class="flow">
             <li>
               <strong>Capture</strong>
-              <span>Files from a local path or an SFTP server (copied here first).</span>
+              <span>Files from a local path, or from an SFTP server after they are copied here.</span>
             </li>
             <li>
               <strong>Archive</strong>
-              <span>A versioned local repository. Unchanged data stored once.</span>
+              <span>A versioned local repository that stores unchanged data once.</span>
             </li>
             <li>
               <strong>Copy out</strong>
               <span>Optional destinations off this machine. With none enabled, the run never leaves this computer.</span>
             </li>
             <li>
-              <strong>Prove restore</strong>
-              <span>Test into an empty scratch directory, away from the live site.</span>
+              <strong>Restore check</strong>
+              <span>Extract into an empty scratch directory away from the live site and compare it to the manifest.</span>
             </li>
           </ol>
         </div>
@@ -85,25 +85,25 @@
         <div class="folder__spine" aria-hidden="true"></div>
         <div class="folder__tab-label" aria-hidden="true">How you use it</div>
         <div class="folder__face">
-          <h2 id="how-title">The browser, the command line, or an agent.</h2>
-          <p class="section-lede">They run the same backup. Commands print JSON a script or agent can read. The browser is for setting a site up and reading the last run.</p>
+          <h2 id="how-title">Browser, command line, or agent.</h2>
+          <p class="section-lede">All three drive the same backup. Commands print JSON so a script or agent can read the result; the browser is mainly for setup and for reading the last run.</p>
           <ul class="doors">
             <li class="door">
               <h3 class="door__tab">Browser</h3>
               <div class="door__face">
-                <p><code>serve</code> on this machine. Set up a backup, then read the last run and whether a restore has been checked.</p>
+                <p>Run <code>serve</code> on this machine, set up a backup, and check the last run plus whether a restore has been verified.</p>
               </div>
             </li>
             <li class="door">
               <h3 class="door__tab">Command line</h3>
               <div class="door__face">
-                <p>Setup, backup, check, and restore from the terminal. A failure comes back as JSON with a code and a message.</p>
+                <p>Setup, backup, check, and restore from the terminal. Failures come back as JSON with a code and a message.</p>
               </div>
             </li>
             <li class="door">
               <h3 class="door__tab">Agent</h3>
               <div class="door__face">
-                <p>An agent uses the same tools over MCP on this machine. It names the exact site before it changes anything, and it asks you for a host, a user, or a key. <a href="docs/agents.html">Agents in the handbook</a>.</p>
+                <p>An agent calls the same tools over MCP on this machine, names the exact site before changing anything, and asks you when it needs a host, user, or key. Details are in <a href="docs/agents.html">Agents</a>.</p>
               </div>
             </li>
           </ul>
@@ -115,14 +115,14 @@
         <div class="folder__tab-label" aria-hidden="true">Trust</div>
         <div class="folder__face">
           <h2 id="trust-title">You can check that a restore works.</h2>
-          <p class="section-lede">These rules are on every run.</p>
+          <p class="section-lede">These rules apply on every run.</p>
           <div class="trust-sheet sheet" role="group" aria-labelledby="trust-sheet-title">
             <p class="trust-sheet__title" id="trust-sheet-title">On every run</p>
             <span class="trust-sheet__checked" aria-hidden="true">Checked</span>
             <dl class="folder-captions" aria-label="Archive facts">
               <div>
                 <dt>Archive</dt>
-                <dd>Lives on this machine. Secrets stay out of the site file and command output.</dd>
+                <dd>Lives on this machine. Secrets stay out of the site file and out of command output.</dd>
               </div>
               <div>
                 <dt>Restore</dt>
@@ -133,21 +133,21 @@
                 <dd>Optional copies. With none enabled, a backup is finished on this computer.</dd>
               </div>
             </dl>
-            <p class="trust-more">Id and root matching, addons, and the full restore path are in the <a href="docs/index.html">handbook</a>.</p>
+            <p class="trust-more">Id and root matching, addons, and the full restore path are covered in <a href="docs/index.html">Docs</a>.</p>
           </div>
         </div>
       </section>
 
       <section class="folder folder--section folder--start folder--last" id="start" aria-labelledby="start-title">
         <div class="folder__spine" aria-hidden="true"></div>
-        <div class="folder__tab-label" aria-hidden="true">First win</div>
+        <div class="folder__tab-label" aria-hidden="true">Get started</div>
         <div class="folder__face start-face">
           <div class="start-copy">
-            <h2 id="start-title">Prove a restore on this machine.</h2>
-            <p class="section-lede">Three commands. The last one restores into empty scratch and checks the inventory — that match is the first win.</p>
+            <h2 id="start-title">Install, back up, then check a restore.</h2>
+            <p class="section-lede">Run <code>doctor</code>, take a first backup with <code>setup</code>, then <code>test_restore</code> into an empty scratch folder. When the inventory matches, you know the archive is usable.</p>
           </div>
           <div class="start-panel sheet" tabindex="0" role="group" aria-labelledby="start-panel-title">
-            <p class="start-panel__title" id="start-panel-title">First win</p>
+            <p class="start-panel__title" id="start-panel-title">Get started</p>
             <ol class="start-steps">
               <li>
                 <span class="start-steps__name">Doctor</span>
@@ -168,7 +168,7 @@
             </ol>
           </div>
           <div class="cta-row start-cta">
-            <a class="stamp" href="docs/install.html#first-win">Walk the install</a>
+            <a class="stamp" href="docs/install.html#get-started">Install notes</a>
           </div>
         </div>
       </section>

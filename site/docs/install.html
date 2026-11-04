@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Install — BackupBinder</title>
-  <meta name="description" content="Install BackupBinder on this machine, check the tools, run a first backup, and prove a restore into empty scratch."/>
+  <meta name="description" content="Install BackupBinder on this machine, check the tools, run a first backup, and test a restore into an empty scratch folder."/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
@@ -19,6 +19,8 @@
       <nav class="hanging-tabs" aria-label="Primary">
         <a class="tab tab--brand" href="../index.html">BackupBinder</a>
         <a class="tab" href="index.html" aria-current="page">Docs</a>
+        <a class="tab" href="../index.html#trust">Trust</a>
+        <a class="tab" href="../index.html#start">Get started</a>
       </nav>
     </header>
 
@@ -27,8 +29,8 @@
         <div class="folder__spine" aria-hidden="true"></div>
         <div class="folder__tab-label" aria-hidden="true">Install</div>
         <div class="folder__face">
-          <h1 id="doc-title">Install so you can prove a restore.</h1>
-          <p class="lede">The first win is not a compile. Build the program, check the tools, take a first backup, then prove a restore into an empty scratch folder. That check is how you know the archive is good.</p>
+          <h1 id="doc-title">Install BackupBinder on this machine.</h1>
+          <p class="lede">Build the program, check that the tools are present, take a first backup, then run <code>test_restore</code> into an empty scratch folder. That inventory check is how you know the archive is usable.</p>
           <nav class="doc-index" aria-label="Handbook">
             <a href="index.html">Handbook</a>
             <a href="install.html" aria-current="page">Install</a>
@@ -45,12 +47,12 @@
             </details>
           </nav>
           <div class="doc-prose">
-            <h2 id="first-win">First win</h2>
+            <h2 id="get-started">Get started</h2>
             <ol>
               <li>Build the binary (below).</li>
               <li>Run <code>doctor</code> so restic is found.</li>
               <li>Take a <a href="first-backup.html">first backup</a>.</li>
-              <li>Prove it with <a href="restore.html"><code>test_restore</code></a> into an empty scratch folder — never the live site.</li>
+              <li>Check it with <a href="restore.html"><code>test_restore</code></a> into an empty scratch folder — never the live site.</li>
             </ol>
 
             <h2>Build</h2>

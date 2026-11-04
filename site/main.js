@@ -11,11 +11,8 @@
   }
 
   const setCurrent = (id) => {
-    // What / How have no rail tabs — clear current rather than lying via brand.
-    if (id === "what" || id === "how") {
-      tabs.forEach((tab) => tab.removeAttribute("aria-current"));
-      return;
-    }
+    // What / How have no rail tabs — keep the last selection instead of clearing.
+    if (id === "what" || id === "how") return;
 
     tabs.forEach((tab) => {
       const href = tab.getAttribute("href") || "";
