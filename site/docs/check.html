@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Check — BackupBinder</title>
+  <meta name="description" content="Verify a BackupBinder snapshot against its manifest, then use test_restore for restore confidence. A finished run can still be wrong."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../styles.css"/>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="cabinet">
+    <header class="drawer-chrome">
+      <div class="handle" aria-hidden="true"></div>
+      <nav class="hanging-tabs" aria-label="Primary">
+        <a class="tab tab--brand" href="../index.html">BackupBinder</a>
+        <a class="tab" href="index.html" aria-current="page">Docs</a>
+        <a class="tab" href="../index.html#trust">Trust</a>
+        <a class="tab" href="../index.html#start">Get started</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="folder folder--doc" aria-labelledby="doc-title">
+        <div class="folder__spine" aria-hidden="true"></div>
+        <div class="folder__tab-label" aria-hidden="true">Check</div>
+        <div class="folder__face">
+          <h1 id="doc-title">A finished run can still be wrong.</h1>
+          <p class="lede">Confidence comes from checks, not from an <code>ok</code> exit alone. Use <code>verify_backup</code> on the archive, then <code>test_restore</code> into empty scratch when you want restore confidence recorded.</p>
+          <nav class="doc-index" aria-label="Handbook">
+            <a href="index.html">Handbook</a>
+            <a href="check.html" aria-current="page">Check</a>
+            <details class="doc-more">
+              <summary>All chapters</summary>
+              <div class="doc-more__list">
+                <a href="install.html">Install</a>
+                <a href="first-backup.html">First backup</a>
+                <a href="restore.html">Restore</a>
+                <a href="check.html" aria-current="page">Check</a>
+                <a href="schedules.html">Schedules</a>
+                <a href="destinations.html">Destinations</a>
+                <a href="extend.html">Extend</a>
+                <a href="agents.html">Agents</a>
+                <a href="trouble.html">Trouble</a>
+              </div>
+            </details>
+          </nav>
+          <div class="doc-prose">
+            <h2>Two different checks</h2>
+            <p><code>verify_backup</code> stays inside the repository. It runs restic's data check, lists the snapshot, and compares that listing to the run's manifest: every captured path and size, the database dump when one was captured, and <code>manifest.json</code>. Extra files or directories in the snapshot fail the check.</p>
+            <p><code>test_restore</code> extracts into an empty scratch directory and compares path, size, and SHA-256 to the manifest. That pass is what sets restore confidence on the site. It refuses the live site root and the restic repository. Details are on the <a href="restore.html">Restore</a> page.</p>
+            <p>Scratch match proves the archive. It does not boot a CMS, and it does not prove the live server still matches today.</p>
+
+            <h2>Verify a run</h2>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder list_backups --id SITE
+./bin/backupbinder verify_backup --id SITE
+./bin/backupbinder verify_backup --id SITE --run RUN</code></pre>
+            <p>Omit <code>--run</code> to check the latest successful run. The JSON reports whether restic's check passed and whether the manifest file is present on disk under <code>var/manifests/</code>.</p>
+
+            <h2>Compare two runs</h2>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder compare_backups --id SITE --left RUN --right RUN</code></pre>
+            <p>Use the run ids from <code>list_backups</code>. Comparison is for reading what changed between two successful archives, not for proving either one is sound — run <code>verify_backup</code> on each run you care about.</p>
+
+            <h2>What “good” looks like</h2>
+            <ol>
+              <li>A backup finished and wrote a manifest.</li>
+              <li><code>verify_backup</code> passed for that run.</li>
+              <li><code>test_restore</code> passed into empty scratch, so restore confidence is a time instead of <code>never</code>.</li>
+            </ol>
+            <p>If a run failed, or a destination copy failed after a local snapshot, start with <a href="trouble.html">Trouble</a> and <code>explain_failure</code>.</p>
+          </div>
+          <nav class="doc-pager" aria-label="Adjacent pages">
+            <a href="restore.html"><span>Previous</span> Restore</a>
+            <a class="next" href="schedules.html"><span>Next</span> Schedules</a>
+          </nav>
+        </div>
+      </section>
+    </main>
+
+    <footer class="drawer-foot">
+      <p><strong>BackupBinder</strong> · Site backups on this machine</p>
+      <p class="muted">Open source. No cloud account required for a complete local backup.</p>
+    </footer>
+  </div>
+</body>
+</html>

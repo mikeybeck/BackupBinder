@@ -49,7 +49,8 @@ Same backup contract for humans and agents (JSON CLI and MCP share one catalog).
 
 ## Evidence on Hand
 
-- Product and agent contracts: `README.md`, `AGENTS.md`
+- Product and agent contracts: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`
+- Operator handbook: `site/docs/` (install, first backup, restore, check, schedules, destinations, extend, agents, trouble)
 - Runnable localhost UI: `internal/ui/ui.go` (embedded HTML)
 - Shipped WordPress addon + fixture: `internal/addon/wordpress.json`, `fixtures/wordpress-site` (example only; not the product default)
 - Marketing: `site/` landing for BackupBinder — no testimonials, case studies, press, or logos on hand; do not fabricate them

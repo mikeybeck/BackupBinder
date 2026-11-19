@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Trouble — BackupBinder</title>
+  <meta name="description" content="When a BackupBinder backup fails: doctor, explain_failure, common causes, and what not to invent."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../styles.css"/>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="cabinet">
+    <header class="drawer-chrome">
+      <div class="handle" aria-hidden="true"></div>
+      <nav class="hanging-tabs" aria-label="Primary">
+        <a class="tab tab--brand" href="../index.html">BackupBinder</a>
+        <a class="tab" href="index.html" aria-current="page">Docs</a>
+        <a class="tab" href="../index.html#trust">Trust</a>
+        <a class="tab" href="../index.html#start">Get started</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="folder folder--doc" aria-labelledby="doc-title">
+        <div class="folder__spine" aria-hidden="true"></div>
+        <div class="folder__tab-label" aria-hidden="true">Trouble</div>
+        <div class="folder__face">
+          <h1 id="doc-title">When a run fails.</h1>
+          <p class="lede">Start with <code>doctor</code> and <code>explain_failure</code>. The error message is meant to name the problem. Do not invent a host, path, or password to work around it.</p>
+          <nav class="doc-index" aria-label="Handbook">
+            <a href="index.html">Handbook</a>
+            <a href="trouble.html" aria-current="page">Trouble</a>
+            <details class="doc-more">
+              <summary>All chapters</summary>
+              <div class="doc-more__list">
+                <a href="install.html">Install</a>
+                <a href="first-backup.html">First backup</a>
+                <a href="restore.html">Restore</a>
+                <a href="check.html">Check</a>
+                <a href="schedules.html">Schedules</a>
+                <a href="destinations.html">Destinations</a>
+                <a href="extend.html">Extend</a>
+                <a href="agents.html">Agents</a>
+                <a href="trouble.html" aria-current="page">Trouble</a>
+              </div>
+            </details>
+          </nav>
+          <div class="doc-prose">
+            <h2>Ask the program</h2>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder doctor
+./bin/backupbinder identify --query "SITE NAME"
+./bin/backupbinder inspect_site --id SITE
+./bin/backupbinder explain_failure --id SITE
+./bin/backupbinder explain_failure --id SITE --run RUN</code></pre>
+            <p><code>doctor</code> reports the data home and whether restic, rclone, rsync, ssh, mysqldump, and <code>wp</code> were found. It does not install anything. A backup needs restic (<code>ready</code>). <code>mcp</code> also waits for restic.</p>
+            <p><code>explain_failure</code> without <code>--run</code> reads the latest failed run. With a run id it explains that run. A successful local snapshot with a failed destination copy is called out as a destination problem, not a missing archive.</p>
+
+            <h2>Common causes</h2>
+            <ul>
+              <li><strong>Restic missing</strong> — put it on <code>PATH</code>, under <code>.tools/restic</code>, or set <code>BACKUPBINDER_RESTIC</code>. In this checkout, <code>./run setup</code> can fetch it.</li>
+              <li><strong>Wrong id or root</strong> — mutations need the exact pair from <code>identify</code> / <code>inspect_site</code>. A relative <code>--root</code> only works when it resolves to the registered absolute path.</li>
+              <li><strong>Database dump failed</strong> — live WordPress needs <code>wp</code> or <code>mysqldump</code>, and a readable password from <code>wp-config.php</code> or <code>var/secrets/</code>. On a server site, the dump runs on that host; <code>localhost</code> in the config is the database on the server.</li>
+              <li><strong>Server copy failed</strong> — SFTP/rsync uses SSH keys already on this machine. There is no SSH password field. Confirm host, user, remote path, and key-based login by hand.</li>
+              <li><strong>Google Drive / rclone</strong> — the remote name must appear in <code>rclone listremotes</code> before an enabled backup uses it. Saving an enabled Drive destination checks that first.</li>
+              <li><strong>Restore refused</strong> — scratch must be empty (or newly created). The live site root, its parents/children, other registered roots, and the restic repo are refused on purpose.</li>
+              <li><strong>Schedule never ran</strong> — cron is not installed for you. Point system cron at <code>run_scheduled</code> as shown on the <a href="schedules.html">Schedules</a> page.</li>
+            </ul>
+
+            <h2>Still stuck</h2>
+            <p>Read the site page in the browser after <code>serve</code>, or the JSON from <code>inspect_site</code>, for last-run progress and restore confidence. Use <a href="check.html">Check</a> on a successful run you do not trust. Secrets are never printed; if a command asks for a password, enter it through the documented flags or the UI — do not paste it into chat logs.</p>
+          </div>
+          <nav class="doc-pager" aria-label="Adjacent pages">
+            <a href="agents.html"><span>Previous</span> Agents</a>
+          </nav>
+        </div>
+      </section>
+    </main>
+
+    <footer class="drawer-foot">
+      <p><strong>BackupBinder</strong> · Site backups on this machine</p>
+      <p class="muted">Open source. No cloud account required for a complete local backup.</p>
+    </footer>
+  </div>
+</body>
+</html>

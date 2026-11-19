@@ -40,9 +40,12 @@
                 <a href="install.html">Install</a>
                 <a href="first-backup.html">First backup</a>
                 <a href="restore.html">Restore</a>
+                <a href="check.html">Check</a>
                 <a href="schedules.html">Schedules</a>
                 <a href="destinations.html" aria-current="page">Destinations</a>
+                <a href="extend.html">Extend</a>
                 <a href="agents.html">Agents</a>
+                <a href="trouble.html">Trouble</a>
               </div>
             </details>
           </nav>
@@ -68,11 +71,11 @@
             <p>S3 takes a bucket, an access key, and a secret key, plus an optional prefix and an optional endpoint. B2 takes a bucket, an account id, and an application key, plus an optional prefix. The keys are stored under <code>var/secrets/</code>.</p>
 
             <h2>Adding a kind</h2>
-            <p>A JSON file in <code>destinations/</code> next to the program can add a destination kind or replace one with the same id. The file names the fields, the restic URL template, credential environment variables, helper tools, and a few named checks the program already knows. The primary local repository stays built in.</p>
+            <p>A JSON file in <code>destinations/</code> next to the program can add a destination kind or replace one with the same id. The file names the fields, the restic URL template, credential environment variables, helper tools, and a few named checks the program already knows. The primary local repository stays built in. Step-by-step shape and the allowed hooks are on the <a href="extend.html">Extend</a> page.</p>
           </div>
           <nav class="doc-pager" aria-label="Adjacent pages">
             <a href="schedules.html"><span>Previous</span> Schedules</a>
-            <a class="next" href="agents.html"><span>Next</span> Agents</a>
+            <a class="next" href="extend.html"><span>Next</span> Extend</a>
           </nav>
         </div>
       </section>

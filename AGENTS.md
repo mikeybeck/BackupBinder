@@ -61,6 +61,8 @@ When adding a site type or destination:
 4. Add tests that prove capture/restore (or destination URL + credential mapping) for the new kind.
 5. Update the agent catalog flags/descriptions if new setup fields are required — agents and MCP share those names.
 
+Operator-facing walkthrough of the same rules: [`site/docs/extend.html`](site/docs/extend.html). Repo workflow: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## Risks to keep in mind
 
 - A plugin/addon that “succeeds” while silently skipping files or the database.

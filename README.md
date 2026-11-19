@@ -33,7 +33,7 @@ CLI first backup (answer only what each `next` asks; stop at `phase: ready`):
 
 The shipped fixture at `fixtures/wordpress-site` is WordPress-shaped and uses its `database.sql` (no live MySQL). Live WordPress dumps need `wp` or `mysqldump`; `doctor` reports those tools. Prefer absolute `--root` from `identify` / `inspect_site`.
 
-Open http://127.0.0.1:47831/ and choose **Set up a backup** for the same walk in the browser. Full chapters: [Install](site/docs/install.html), [First backup](site/docs/first-backup.html), [Restore](site/docs/restore.html).
+Open http://127.0.0.1:47831/ and choose **Set up a backup** for the same walk in the browser. Handbook: [Install](site/docs/install.html), [First backup](site/docs/first-backup.html), [Restore](site/docs/restore.html), [Check](site/docs/check.html), [Extend](site/docs/extend.html), [Trouble](site/docs/trouble.html), and the rest under [`site/docs/`](site/docs/index.html). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Run
 

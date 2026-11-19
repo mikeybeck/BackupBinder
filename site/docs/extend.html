@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Extend — BackupBinder</title>
+  <meta name="description" content="Add a BackupBinder site type or destination kind with a JSON file. Copy a shipped example; keep the schema core already understands."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../styles.css"/>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="cabinet">
+    <header class="drawer-chrome">
+      <div class="handle" aria-hidden="true"></div>
+      <nav class="hanging-tabs" aria-label="Primary">
+        <a class="tab tab--brand" href="../index.html">BackupBinder</a>
+        <a class="tab" href="index.html" aria-current="page">Docs</a>
+        <a class="tab" href="../index.html#trust">Trust</a>
+        <a class="tab" href="../index.html#start">Get started</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="folder folder--doc" aria-labelledby="doc-title">
+        <div class="folder__spine" aria-hidden="true"></div>
+        <div class="folder__tab-label" aria-hidden="true">Extend</div>
+        <div class="folder__face">
+          <h1 id="doc-title">Add a site type or a destination kind.</h1>
+          <p class="lede">Site types and destination kinds are JSON next to the program. Copy a shipped example, keep the fields core already understands, and prove capture or URL mapping with a test. Do not give an extension arbitrary shell.</p>
+          <nav class="doc-index" aria-label="Handbook">
+            <a href="index.html">Handbook</a>
+            <a href="extend.html" aria-current="page">Extend</a>
+            <details class="doc-more">
+              <summary>All chapters</summary>
+              <div class="doc-more__list">
+                <a href="install.html">Install</a>
+                <a href="first-backup.html">First backup</a>
+                <a href="restore.html">Restore</a>
+                <a href="check.html">Check</a>
+                <a href="schedules.html">Schedules</a>
+                <a href="destinations.html">Destinations</a>
+                <a href="extend.html" aria-current="page">Extend</a>
+                <a href="agents.html">Agents</a>
+                <a href="trouble.html">Trouble</a>
+              </div>
+            </details>
+          </nav>
+          <div class="doc-prose">
+            <h2>Where the files go</h2>
+            <p>Put addon JSON in an <code>addons/</code> directory next to the module or the binary. Put destination JSON in <code>destinations/</code> the same way. The same <code>id</code> replaces a shipped definition. A new <code>id</code> adds one. Ids are lowercase letters, digits, and hyphens.</p>
+            <p>WordPress ships as <code>internal/addon/wordpress.json</code>. Destination kinds ship under <code>internal/destination/</code> (<code>sftp</code>, <code>disk</code>, <code>s3</code>, <code>b2</code>, <code>gdrive</code>). The primary local restic repository is not an extension.</p>
+
+            <h2>Site type (addon)</h2>
+            <p>Start from <code>wordpress.json</code>. An addon names:</p>
+            <ul>
+              <li><code>detect</code> — marker files, search depth, and directories to skip while looking for a root</li>
+              <li><code>excludes</code> — paths left out of the file capture</li>
+              <li><code>database</code> (optional) — how to read connection fields from a config file, and which dump methods to try</li>
+              <li><code>versions</code> (optional) — how to read an app version and component headers</li>
+              <li><code>dumps</code> — named dump methods the database block can call</li>
+            </ul>
+            <p>Dump engines the program understands are <code>argv</code> (a fixed argument list, with placeholders such as <code>{root}</code> and <code>{output}</code>) and <code>mysqldump</code>. Remote dumps use <code>remote_argv</code> when the site is read over SFTP. The password is never a field on the site contract: it stays in the config file the addon names, or under <code>var/secrets/</code> when saved there.</p>
+            <p>A directory that matches no addon is files only. On an existing site, <code>set_adapter</code> re-reads the tree; <code>--adapter files</code> forces files only.</p>
+
+            <h2>Destination kind</h2>
+            <p>Start from an existing kind that matches the shape you need (SFTP for host/user/path, S3 or B2 for bucket and keys, disk for a local path, gdrive for rclone). A kind names:</p>
+            <ul>
+              <li><code>label</code> and <code>note</code> — what people and agents see</li>
+              <li><code>fields</code> — inputs with a <code>pattern</code> (<code>hostname</code>, <code>username</code>, <code>abs_path</code>, <code>bucket</code>, <code>endpoint</code>, <code>drive_path</code>, <code>rel_path</code>) and optional <code>setup</code> flag mapping</li>
+              <li><code>credentials</code> (optional) — which env names hold access and secret keys; values are stored under <code>var/secrets/</code> and are not printed back</li>
+              <li><code>url</code> — restic URL template; optional empty-path / empty-prefix variants</li>
+              <li><code>require_tools</code> (optional) — helper binaries that must exist (for example <code>rclone</code>)</li>
+              <li><code>hooks</code> (optional) — only the named checks core already knows: <code>disk_safety</code>, <code>mkdir_before_copy</code>, <code>rclone_remote</code></li>
+            </ul>
+            <p>Do not invent a new Go hook unless JSON cannot express a hard safety or URL requirement. New hooks need a core change and a review.</p>
+
+            <h2>Prove it</h2>
+            <ol>
+              <li>Copy a shipped JSON file and change only what you must.</li>
+              <li>Load it from <code>addons/</code> or <code>destinations/</code> next to a built binary.</li>
+              <li>Run a real capture and <a href="check.html">check</a> / <a href="restore.html">scratch restore</a> for a site type, or save and enable the destination and confirm the URL and credential mapping.</li>
+              <li>If setup needs a new flag name, update the shared agent catalog so CLI and MCP stay aligned. Architecture notes live in <code>AGENTS.md</code> at the repo root.</li>
+            </ol>
+            <p>An extension that “succeeds” while silently skipping files or the database is a failed design. Prefer a smaller JSON surface over a plugin that can run anything.</p>
+          </div>
+          <nav class="doc-pager" aria-label="Adjacent pages">
+            <a href="destinations.html"><span>Previous</span> Destinations</a>
+            <a class="next" href="agents.html"><span>Next</span> Agents</a>
+          </nav>
+        </div>
+      </section>
+    </main>
+
+    <footer class="drawer-foot">
+      <p><strong>BackupBinder</strong> · Site backups on this machine</p>
+      <p class="muted">Open source. No cloud account required for a complete local backup.</p>
+    </footer>
+  </div>
+</body>
+</html>

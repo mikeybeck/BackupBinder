@@ -40,9 +40,12 @@
                 <a href="install.html">Install</a>
                 <a href="first-backup.html">First backup</a>
                 <a href="restore.html" aria-current="page">Restore</a>
+                <a href="check.html">Check</a>
                 <a href="schedules.html">Schedules</a>
                 <a href="destinations.html">Destinations</a>
+                <a href="extend.html">Extend</a>
                 <a href="agents.html">Agents</a>
+                <a href="trouble.html">Trouble</a>
               </div>
             </details>
           </nav>
@@ -61,10 +64,11 @@
             <h2>Restore confidence</h2>
             <p>Until a scratch restore has passed, confidence is <code>never</code>. After <code>test_restore</code> succeeds, the site records the time that check passed. The site page shows it, next to the last run.</p>
             <p>The check compares restored files with the manifest inventory. When the backup included a database dump, the check looks at that dump too. Confidence is the time of that passed check. It is not a separate health score.</p>
+            <p>To check the archive without extracting it, use <code>verify_backup</code> on the <a href="check.html">Check</a> page. A finished run can still be wrong until those checks pass.</p>
           </div>
           <nav class="doc-pager" aria-label="Adjacent pages">
             <a href="first-backup.html"><span>Previous</span> First backup</a>
-            <a class="next" href="schedules.html"><span>Next</span> Schedules</a>
+            <a class="next" href="check.html"><span>Next</span> Check</a>
           </nav>
         </div>
       </section>

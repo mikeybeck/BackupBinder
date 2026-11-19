@@ -40,9 +40,12 @@
                 <a href="install.html">Install</a>
                 <a href="first-backup.html">First backup</a>
                 <a href="restore.html">Restore</a>
+                <a href="check.html">Check</a>
                 <a href="schedules.html">Schedules</a>
                 <a href="destinations.html">Destinations</a>
+                <a href="extend.html">Extend</a>
                 <a href="agents.html" aria-current="page">Agents</a>
+                <a href="trouble.html">Trouble</a>
               </div>
             </details>
           </nav>
@@ -64,7 +67,7 @@
             <p>Mutations refuse to run unless <code>--root</code> is that site's root: <code>create_backup</code>, every <code>set_*</code>, <code>add_destination</code>, <code>remove_destination</code>, <code>remove_site</code>, <code>apply_retention</code>, <code>test_restore</code>, <code>restore_backup</code>, and each <code>setup</code> step after the site exists. <code>setup</code> registers a new site, or returns the site that already uses that directory. A backup, a schedule change, and a remote upload wait until the caller asks for the current setup step.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder create_backup --id SITE --root /path/to/site</code></pre>
             <p><code>create_backup</code> waits until the backup finishes, unless you pass <code>--detach</code>. After <code>--detach</code>, poll <code>inspect_site</code> for <code>last_run.progress</code> and <code>last_run.ok</code>.</p>
-            <p>A few more commands you will use, with their flags printed by <code>agent</code>: <code>verify_backup</code> checks a snapshot, <code>list_backups</code> lists runs, <code>compare_backups</code> takes two run ids, and <code>explain_failure</code> reads the last failure.</p>
+            <p>A few more commands you will use, with their flags printed by <code>agent</code>: <code>verify_backup</code> and related checks are on the <a href="check.html">Check</a> page, <code>list_backups</code> lists runs, <code>compare_backups</code> takes two run ids, and <code>explain_failure</code> is covered under <a href="trouble.html">Trouble</a>.</p>
 
             <h2>An agent over MCP</h2>
             <p><code>mcp</code> speaks MCP on stdio. The host starts the program. In Cursor, the config looks like this:</p>
@@ -84,7 +87,8 @@
             <p>Database passwords, access keys, secret keys, and the restic password are not printed. The agent commands also leave out an arbitrary shell, a raw delete of the repository, a key export, and downloading a full archive into the chat.</p>
           </div>
           <nav class="doc-pager" aria-label="Adjacent pages">
-            <a href="destinations.html"><span>Previous</span> Destinations</a>
+            <a href="extend.html"><span>Previous</span> Extend</a>
+            <a class="next" href="trouble.html"><span>Next</span> Trouble</a>
           </nav>
         </div>
       </section>

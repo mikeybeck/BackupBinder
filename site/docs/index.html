@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Handbook — BackupBinder</title>
-  <meta name="description" content="How BackupBinder backs up a site on this machine: install, the first backup, restore, schedules, destinations, and agents."/>
+  <meta name="description" content="How BackupBinder backs up a site on this machine: install, first backup, restore, check, schedules, destinations, extend, agents, and trouble."/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
@@ -50,6 +50,10 @@
               <p>Extract a snapshot into an empty folder and leave the live site alone.</p>
             </li>
             <li>
+              <a href="check.html">Check</a>
+              <p>Verify the snapshot against the manifest, then use test_restore for restore confidence.</p>
+            </li>
+            <li>
               <a href="schedules.html">Schedules</a>
               <p>Call the program from cron, choose how many snapshots to keep, and cap the speed.</p>
             </li>
@@ -58,8 +62,16 @@
               <p>Copy a finished archive to SFTP, a disk, S3, B2, or Google Drive.</p>
             </li>
             <li>
+              <a href="extend.html">Extend</a>
+              <p>Add a site type or destination kind with a JSON file next to the program.</p>
+            </li>
+            <li>
               <a href="agents.html">Agents</a>
               <p>Use the same commands from a script or over MCP, after naming the exact site.</p>
+            </li>
+            <li>
+              <a href="trouble.html">Trouble</a>
+              <p>Read doctor and explain_failure when a run fails.</p>
             </li>
           </ol>
           <nav class="doc-pager" aria-label="Adjacent pages">
