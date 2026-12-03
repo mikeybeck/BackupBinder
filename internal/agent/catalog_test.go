@@ -96,6 +96,24 @@ func TestLookup(t *testing.T) {
 	}
 }
 
+func TestSetDrillCatalog(t *testing.T) {
+	cmd, ok := Lookup("set_drill")
+	if !ok || !cmd.Tool {
+		t.Fatal("set_drill missing from catalog")
+	}
+	want := map[string]bool{"id": true, "root": true, "cron": true, "enabled": true, "webhook-url": true}
+	for _, flag := range cmd.Flags {
+		delete(want, flag.Name)
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing flags %#v", want)
+	}
+	run, ok := Lookup("run_scheduled")
+	if !ok || !strings.Contains(run.Summary, "restore drills") {
+		t.Fatalf("run_scheduled summary %#v", run)
+	}
+}
+
 func TestSetLimitsCommand(t *testing.T) {
 	application, err := app.Open(t.TempDir())
 	if err != nil {

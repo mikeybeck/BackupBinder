@@ -81,7 +81,7 @@ var Commands = []Command{
 	{Name: "identify", Summary: "Exact match on id, name, or root. If access.ask_user is true, ask the user which access applies and then ask only for that option's fields. Do not invent values.", Tool: true, Flags: []Flag{
 		{Name: "query", Placeholder: "NAME", Description: "exact site id, display name, or root", Required: true},
 	}},
-	{Name: "inspect_site", Summary: "Read one site, its last run, restore status, and the cron line. Check root before acting.", Tool: true, Flags: []Flag{
+	{Name: "inspect_site", Summary: "Read one site, its last run, restore status, latest restore drill, and the cron line. Check root before acting.", Tool: true, Flags: []Flag{
 		{Name: "id", Placeholder: "ID", Description: "site id", Required: true},
 	}},
 	{Name: "set_name", Summary: "Change one saved setting. Set the display name for the site whose id and root both match. The id does not change.", Tool: true, Flags: []Flag{
@@ -94,6 +94,13 @@ var Commands = []Command{
 		{Name: "root", Placeholder: "DIR", Description: "exact root from identify", Required: true},
 		{Name: "cron", Placeholder: "EXPR", Description: "five cron fields. Omit to leave the saved cron unchanged."},
 		{Name: "enabled", Bool: true, Description: "run this schedule from run_scheduled. Omit to leave the saved value unchanged."},
+	}},
+	{Name: "set_drill", Summary: "Change one saved setting. Save the restore-drill schedule and optional webhook for the site whose id and root both match. Drills call the same scratch test_restore path. Omit a flag to leave that saved value unchanged. Pass an empty --webhook-url to clear the webhook.", Tool: true, Flags: []Flag{
+		{Name: "id", Placeholder: "ID", Description: "site id", Required: true},
+		{Name: "root", Placeholder: "DIR", Description: "exact root from identify", Required: true},
+		{Name: "cron", Placeholder: "EXPR", Description: "five cron fields for restore drills. Omit to leave the saved cron unchanged."},
+		{Name: "enabled", Bool: true, Description: "run due drills from run_scheduled. Omit to leave the saved value unchanged."},
+		{Name: "webhook-url", Placeholder: "URL", Description: "http(s) URL that receives the drill JSON report. Pass empty to clear. Omit to leave unchanged."},
 	}},
 	{Name: "set_location", Summary: "Change one saved setting. Choose the one place this site's files are read from. local reads --path on this machine. sftp copies one server into the local root before each backup. SSH keys already on this machine are used.", Tool: true, Flags: []Flag{
 		{Name: "id", Placeholder: "ID", Description: "site id", Required: true},
@@ -199,7 +206,7 @@ var Commands = []Command{
 		{Name: "id", Placeholder: "ID", Description: "site id", Required: true},
 		{Name: "run", Placeholder: "RUN", Description: "run id"},
 	}},
-	{Name: "test_restore", Summary: "Restore into an empty scratch directory, compare it to the manifest, and record confidence. Requires the exact root. Omit --scratch to create a new empty directory. Without --detach the call blocks until the check finishes. With --detach, poll inspect_site restore.", Tool: true, Flags: []Flag{
+	{Name: "test_restore", Summary: "Restore into an empty scratch directory, compare it to the manifest, record confidence, and write a restore-drill report under drills/. Requires the exact root. Omit --scratch to create a new empty directory. Without --detach the call blocks until the check finishes. With --detach, poll inspect_site restore.", Tool: true, Flags: []Flag{
 		{Name: "id", Placeholder: "ID", Description: "site id", Required: true},
 		{Name: "root", Placeholder: "DIR", Description: "exact root from identify", Required: true},
 		{Name: "run", Placeholder: "RUN", Description: "run id"},
@@ -213,7 +220,7 @@ var Commands = []Command{
 		{Name: "scratch", Placeholder: "DIR", Description: "empty directory outside the live site. Omit to create one under the data home."},
 		{Name: "detach", Bool: true, Description: "Return immediately. Poll inspect_site restore.in_progress, restore.ok, restore.scratch, and restore.error."},
 	}},
-	{Name: "run_scheduled", Summary: "Run sites whose schedule is due. A system cron calls this. The call blocks until every due site finishes. It does not install the cron line.", Tool: true},
+	{Name: "run_scheduled", Summary: "Run sites whose backup schedule is due, then run due restore drills via the same test_restore path. A system cron calls this. The call blocks until every due site finishes. It does not install the cron line.", Tool: true},
 	{Name: "serve", Summary: "Serve the localhost UI. This command does not return.", Flags: []Flag{
 		{Name: "host", Placeholder: "127.0.0.1", Description: "loopback address"},
 		{Name: "port", Placeholder: "47831", Description: "port"},
@@ -368,6 +375,20 @@ func Execute(application *app.App, name string, args map[string]any) (any, error
 			return nil, err
 		}
 		return map[string]any{"ok": true, "schedule": schedule}, nil
+	case "set_drill":
+		if _, err := application.ConfirmSite(asString(args, "id"), asString(args, "root")); err != nil {
+			return nil, err
+		}
+		var webhook *string
+		if argSet(args, "webhook-url") {
+			value := asString(args, "webhook-url")
+			webhook = &value
+		}
+		drill, err := application.SetDrill(asString(args, "id"), asString(args, "cron"), asBoolPtr(args, "enabled"), webhook)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"ok": true, "drill": drill}, nil
 	case "set_location":
 		if _, err := application.ConfirmSite(asString(args, "id"), asString(args, "root")); err != nil {
 			return nil, err

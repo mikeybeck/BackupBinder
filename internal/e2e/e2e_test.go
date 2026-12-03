@@ -77,6 +77,31 @@ func TestE2EFilesOnlyBackupRestore(t *testing.T) {
 	if asString(tested["restore_confidence"]) == "" || asString(tested["restore_confidence"]) == "never" {
 		t.Fatalf("restore confidence %#v", tested["restore_confidence"])
 	}
+	drillReport := asString(tested["drill_report"])
+	if drillReport == "" {
+		t.Fatal("test_restore missing drill_report")
+	}
+	latestDrill := filepath.Join(h.home, "drills", "notes", "latest.json")
+	rawDrill, err := os.ReadFile(latestDrill)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var drill map[string]any
+	if err := json.Unmarshal(rawDrill, &drill); err != nil {
+		t.Fatal(err)
+	}
+	if asString(drill["schema"]) != "backupbinder.drill/v1" || asString(drill["outcome"]) != "pass" {
+		t.Fatalf("drill report %#v", drill)
+	}
+	attestation := asMap(drill["restic_attestation"])
+	if asString(attestation["snapshot_id"]) == "" {
+		t.Fatalf("restic attestation %#v", attestation)
+	}
+	inspectedAfter := h.mustOK("inspect_site", "--id", "notes")
+	latest := asMap(inspectedAfter["latest_drill"])
+	if asString(latest["outcome"]) != "pass" {
+		t.Fatalf("inspect latest_drill %#v", inspectedAfter["latest_drill"])
+	}
 	scratch := asString(tested["scratch"])
 	if _, err := os.Stat(filepath.Join(scratch, "files", "readme.txt")); err != nil {
 		t.Fatal(err)
@@ -239,6 +264,49 @@ func TestE2EUnreachableDatabaseExplainsFailure(t *testing.T) {
 	}
 }
 
+func TestE2ERestoreDrill(t *testing.T) {
+	h := openHarness(t)
+	root := filepath.Join(h.home, "drill-site")
+	writeSite(t, root, map[string]string{"note.txt": "drill"})
+	finishSetupReady(h, "drill-site", root, "--name", "Drill Site")
+
+	h.mustOK("create_backup", "--id", "drill-site", "--root", root)
+	set := h.mustOK("set_drill", "--id", "drill-site", "--root", root, "--cron", "0 5 * * *", "--enabled", "--webhook-url", "https://example.com/drill")
+	drill := asMap(set["drill"])
+	schedule := asMap(drill["schedule"])
+	if schedule["enabled"] != true || asString(schedule["cron"]) != "0 5 * * *" {
+		t.Fatalf("set_drill %#v", set)
+	}
+	if asString(drill["webhook_url"]) != "https://example.com/drill" {
+		t.Fatalf("webhook %#v", set)
+	}
+
+	// Force a due slot: write last_slot clear via set_drill enabled stays; call run_scheduled at 05:00 local.
+	now := time.Date(2026, 3, 15, 5, 0, 0, 0, time.Local)
+	application, err := app.Open(h.home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { application.Close() })
+	out, err := application.RunScheduled(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Drills.Ran) != 1 || !out.Drills.Ran[0].OK {
+		t.Fatalf("scheduled drills %#v", out.Drills)
+	}
+
+	inspected := h.mustOK("inspect_site", "--id", "drill-site")
+	latest := asMap(inspected["latest_drill"])
+	if asString(latest["outcome"]) != "pass" || latest["ok"] != true {
+		t.Fatalf("latest_drill %#v", inspected["latest_drill"])
+	}
+	cleared := h.mustOK("set_drill", "--id", "drill-site", "--root", root, "--webhook-url", "")
+	if asString(asMap(cleared["drill"])["webhook_url"]) != "" {
+		t.Fatalf("clear webhook %#v", cleared)
+	}
+}
+
 func TestE2ECompareScheduleAndRetention(t *testing.T) {
 	h := openHarness(t)
 	root := filepath.Join(h.home, "versions")
@@ -309,6 +377,7 @@ func TestE2EDoctorAndAgentCatalog(t *testing.T) {
 	want := map[string]bool{
 		"setup": true, "identify": true, "create_backup": true,
 		"verify_backup": true, "test_restore": true, "restore_backup": true,
+		"set_drill": true, "run_scheduled": true,
 	}
 	for _, raw := range commands {
 		cmd := asMap(raw)

@@ -36,12 +36,12 @@ Freeze and version schemas carefully. Agents copy golden examples; if core silen
 ## Operating contract (do not weaken)
 
 - Before mutating a site: `identify` with the **exact** name/id/root the user used. Ambiguous or wrong root → stop.
-- Backup, schedule, destination, retention, and database changes require matching **id and root**.
+- Backup, schedule, drill, destination, retention, and database changes require matching **id and root**.
 - If `access.ask_user` or `phase: needs_input`, ask the user; do not invent host, user, path, or keys.
 - SFTP uses SSH keys already on the machine. Do not ask for SSH passwords.
 - Never print database passwords, access keys, secret keys, or restic passwords in tool/CLI output.
 - Restore only into an empty scratch directory. Refuse the live site root, parents/children of it, and the restic repo.
-- `run_scheduled` must call the same path as `create_backup` with no agent prompts mid-run.
+- `run_scheduled` must call the same path as `create_backup` for due backups, and the same path as `test_restore` for due restore drills, with no agent prompts mid-run.
 - Omit from agent/MCP surface unless explicitly designed later: arbitrary shell, raw prune/delete-repo, key export, downloading full archives into chat.
 
 ## MCP

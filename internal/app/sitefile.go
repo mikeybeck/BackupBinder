@@ -23,6 +23,7 @@ type siteDocument struct {
 	Location     model.Location      `json:"location"`
 	Destinations []model.Destination `json:"destinations"`
 	Schedule     model.Schedule      `json:"schedule"`
+	Drill        model.Drill         `json:"drill"`
 	Retention    *model.Retention    `json:"retention,omitempty"`
 	Limits       model.Limits        `json:"limits"`
 	Setup        []string            `json:"setup"`
@@ -74,7 +75,7 @@ func (a *App) saveSiteFile(siteID string) error {
 	doc := siteDocument{
 		ID: site.ID, Name: site.Name, Root: site.Root, Adapter: site.Adapter,
 		Sources: site.Sources, Location: site.Location, Schedule: site.Schedule,
-		Retention: &site.Retention, Limits: site.Limits, Setup: site.Setup,
+		Drill: site.Drill, Retention: &site.Retention, Limits: site.Limits, Setup: site.Setup,
 	}
 	if doc.Sources == nil {
 		doc.Sources = []model.Source{}
@@ -172,7 +173,7 @@ func (a *App) importSiteFile(path string, mod time.Time) error {
 	site := model.Site{
 		ID: doc.ID, Name: doc.Name, Root: doc.Root, Adapter: doc.Adapter,
 		Sources: doc.Sources, Location: doc.Location, Destinations: doc.Destinations,
-		Schedule: doc.Schedule, Limits: doc.Limits, Setup: doc.Setup,
+		Schedule: doc.Schedule, Drill: doc.Drill, Limits: doc.Limits, Setup: doc.Setup,
 	}
 	if doc.Retention != nil {
 		site.Retention = *doc.Retention
@@ -279,6 +280,9 @@ func (a *App) validateSiteFile(site model.Site) error {
 		if err := schedule.Check(site.Schedule.Cron); err != nil {
 			return err
 		}
+	}
+	if err := validateDrill(site.Drill); err != nil {
+		return err
 	}
 	if site.Limits.UploadKiB < 0 || site.Limits.DownloadKiB < 0 {
 		return fail.New("bad_limit", "A speed limit is a whole number of KiB per second. Use 0 for unlimited.")
