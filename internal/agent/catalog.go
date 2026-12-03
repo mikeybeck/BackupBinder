@@ -100,7 +100,7 @@ var Commands = []Command{
 		{Name: "root", Placeholder: "DIR", Description: "exact root from identify", Required: true},
 		{Name: "cron", Placeholder: "EXPR", Description: "five cron fields for restore drills. Omit to leave the saved cron unchanged."},
 		{Name: "enabled", Bool: true, Description: "run due drills from run_scheduled. Omit to leave the saved value unchanged."},
-		{Name: "webhook-url", Placeholder: "URL", Description: "http(s) URL that receives the drill JSON report. Pass empty to clear. Omit to leave unchanged."},
+		{Name: "webhook-url", Placeholder: "URL", Description: "http(s) URL that receives a redacted drill JSON (outcome, snapshot id; no local paths). Pass empty to clear. Omit to leave unchanged."},
 	}},
 	{Name: "set_location", Summary: "Change one saved setting. Choose the one place this site's files are read from. local reads --path on this machine. sftp copies one server into the local root before each backup. SSH keys already on this machine are used.", Tool: true, Flags: []Flag{
 		{Name: "id", Placeholder: "ID", Description: "site id", Required: true},

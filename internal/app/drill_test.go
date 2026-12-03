@@ -209,8 +209,21 @@ func TestTestRestoreWritesDrillReportAndWebhook(t *testing.T) {
 	if report.Webhook == nil || !report.Webhook.Delivered || report.Webhook.StatusCode != http.StatusNoContent {
 		t.Fatalf("webhook %#v", report.Webhook)
 	}
-	if len(gotBody) == 0 || !strings.Contains(string(gotBody), `"schema":"backupbinder.drill/v1"`) {
-		t.Fatalf("webhook body %s", gotBody)
+	if report.Scratch == "" || report.ReportPath == "" || report.ResticAttestation.ScratchPath == "" {
+		t.Fatalf("on-disk report should keep local paths: %#v", report)
+	}
+	var egress DrillReport
+	if err := json.Unmarshal(gotBody, &egress); err != nil {
+		t.Fatal(err)
+	}
+	if egress.Schema != drillSchema || egress.Outcome != "pass" || egress.ResticAttestation.SnapshotID == "" {
+		t.Fatalf("egress %#v", egress)
+	}
+	if egress.Scratch != "" || egress.ReportPath != "" || egress.ResticAttestation.ScratchPath != "" || egress.Webhook != nil {
+		t.Fatalf("egress leaked local fields: %#v", egress)
+	}
+	if strings.Contains(string(gotBody), report.Scratch) || strings.Contains(string(gotBody), report.ReportPath) {
+		t.Fatalf("webhook body leaked path: %s", gotBody)
 	}
 	inspected, err := application.Inspect("notes")
 	if err != nil {
@@ -350,6 +363,9 @@ func TestValidateWebhookURL(t *testing.T) {
 		{"", true},
 		{"https://example.com/hook", true},
 		{"http://127.0.0.1:9/hook", true},
+		{"http://10.0.0.5/hook", true},
+		{"http://169.254.169.254/latest/meta-data", false},
+		{"http://metadata.google.internal/", false},
 		{"ftp://example.com/hook", false},
 		{"example.com/hook", false},
 		{"://bad", false},
@@ -362,6 +378,35 @@ func TestValidateWebhookURL(t *testing.T) {
 		if !tc.ok && err == nil {
 			t.Fatalf("%q accepted", tc.url)
 		}
+	}
+}
+
+func TestWebhookEgressReportRedactsLocalFields(t *testing.T) {
+	in := DrillReport{
+		Schema:     drillSchema,
+		OK:         false,
+		Outcome:    "fail",
+		Scratch:    "/tmp/scratch",
+		ReportPath: "/home/x/var/drills/a.json",
+		Error:      &DrillError{Code: "no_snapshot", Message: "No snapshot under /secret/path."},
+		ResticAttestation: ResticAttestation{
+			SnapshotID:  "abc123",
+			ScratchPath: "/tmp/scratch",
+		},
+		Webhook: &DrillWebhookStatus{Attempted: true},
+	}
+	out := webhookEgressReport(in)
+	if out.Scratch != "" || out.ReportPath != "" || out.ResticAttestation.ScratchPath != "" || out.Webhook != nil {
+		t.Fatalf("%#v", out)
+	}
+	if out.ResticAttestation.SnapshotID != "abc123" || out.Outcome != "fail" {
+		t.Fatalf("%#v", out)
+	}
+	if out.Error == nil || out.Error.Code != "no_snapshot" || out.Error.Message != "Restore drill failed." {
+		t.Fatalf("%#v", out.Error)
+	}
+	if in.Scratch == "" || in.Error.Message == "Restore drill failed." {
+		t.Fatal("egress helper must not mutate the on-disk report")
 	}
 }
 
