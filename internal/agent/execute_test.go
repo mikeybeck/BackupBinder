@@ -40,6 +40,17 @@ func TestExecuteReadsAgentArgumentTypes(t *testing.T) {
 	if !strings.Contains(string(raw), `"enabled":true`) {
 		t.Fatal(string(raw))
 	}
+	drilled, err := Execute(application, "set_drill", map[string]any{
+		"id": "notes", "root": site.Root, "cron": "0 5 * * *", "enabled": true,
+		"webhook-url": "https://example.com/drill",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ = json.Marshal(drilled)
+	if !strings.Contains(string(raw), `"webhook_url":"https://example.com/drill"`) {
+		t.Fatal(string(raw))
+	}
 	limited, err := Execute(application, "set_limits", map[string]any{
 		"id": "notes", "root": site.Root, "limit-upload": float64(256), "limit-download": "0",
 	})

@@ -28,7 +28,7 @@ func Open(home string) (*Store, error) {
 	if err := os.Chmod(home, 0o700); err != nil {
 		return nil, err
 	}
-	for _, dir := range []string{"secrets", "restic", "manifests", "runs", "cache", "scratch", "staging", "sites", "copies"} {
+	for _, dir := range []string{"secrets", "restic", "manifests", "runs", "cache", "scratch", "staging", "sites", "copies", "drills"} {
 		if err := os.MkdirAll(filepath.Join(home, dir), 0o700); err != nil {
 			return nil, err
 		}
@@ -104,7 +104,10 @@ CREATE TABLE IF NOT EXISTS runs (
 	if err := s.addLimitColumn("retention_json", `ALTER TABLE sites ADD COLUMN retention_json TEXT NOT NULL DEFAULT ''`); err != nil {
 		return err
 	}
-	return s.addLimitColumn("setup_json", `ALTER TABLE sites ADD COLUMN setup_json TEXT NOT NULL DEFAULT ''`)
+	if err := s.addLimitColumn("setup_json", `ALTER TABLE sites ADD COLUMN setup_json TEXT NOT NULL DEFAULT ''`); err != nil {
+		return err
+	}
+	return s.addLimitColumn("drill_json", `ALTER TABLE sites ADD COLUMN drill_json TEXT NOT NULL DEFAULT ''`)
 }
 
 func (s *Store) addLimitColumn(column, statement string) error {
@@ -140,7 +143,7 @@ func (s *Store) CreateSite(site model.Site) error {
 	if err != nil {
 		return err
 	}
-	location, retention, setup, err := siteExtras(site)
+	location, retention, setup, drill, err := siteExtras(site)
 	if err != nil {
 		return err
 	}
@@ -149,9 +152,9 @@ func (s *Store) CreateSite(site model.Site) error {
 		return err
 	}
 	defer tx.Rollback()
-	_, err = tx.Exec(`INSERT INTO sites (id, name, root, adapter, sources_json, schedule_cron, schedule_enabled, schedule_last_slot, restore_verified_at, restore_run_id, created_at, updated_at, limit_upload_kib, limit_download_kib, location_json, retention_json, setup_json)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		site.ID, site.Name, site.Root, site.Adapter, string(sources), emptyNil(site.Schedule.Cron), boolInt(site.Schedule.Enabled), emptyNil(site.Schedule.LastSlot), emptyNil(site.RestoreConfidence.LastVerifiedAt), emptyNil(site.RestoreConfidence.RunID), now, now, site.Limits.UploadKiB, site.Limits.DownloadKiB, location, retention, setup)
+	_, err = tx.Exec(`INSERT INTO sites (id, name, root, adapter, sources_json, schedule_cron, schedule_enabled, schedule_last_slot, restore_verified_at, restore_run_id, created_at, updated_at, limit_upload_kib, limit_download_kib, location_json, retention_json, setup_json, drill_json)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		site.ID, site.Name, site.Root, site.Adapter, string(sources), emptyNil(site.Schedule.Cron), boolInt(site.Schedule.Enabled), emptyNil(site.Schedule.LastSlot), emptyNil(site.RestoreConfidence.LastVerifiedAt), emptyNil(site.RestoreConfidence.RunID), now, now, site.Limits.UploadKiB, site.Limits.DownloadKiB, location, retention, setup, drill)
 	if err != nil {
 		return err
 	}
@@ -310,6 +313,16 @@ func (s *Store) SaveRetention(siteID string, policy model.Retention) error {
 	return err
 }
 
+func (s *Store) SaveDrill(siteID string, drill model.Drill) error {
+	raw, err := json.Marshal(drill)
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.Exec(`UPDATE sites SET drill_json = ?, updated_at = ? WHERE id = ?`,
+		string(raw), time.Now().UTC().Format(time.RFC3339Nano), siteID)
+	return err
+}
+
 func (s *Store) SaveAdapter(siteID, adapter string, sources []model.Source) error {
 	raw, err := json.Marshal(sources)
 	if err != nil {
@@ -356,9 +369,9 @@ func (s *Store) SetUpdatedAt(siteID string, at time.Time) error {
 }
 
 // ImportSite replaces the saved contract with one read from a site file.
-// Restore confidence and the last schedule slot stay.
+// Restore confidence and the last schedule / drill slots stay.
 func (s *Store) ImportSite(site model.Site, updated time.Time) error {
-	_, err := s.GetSite(site.ID)
+	existing, err := s.GetSite(site.ID)
 	if err != nil {
 		if fe, ok := err.(*fail.Error); !ok || fe.Code != "not_found" {
 			return err
@@ -368,11 +381,12 @@ func (s *Store) ImportSite(site model.Site, updated time.Time) error {
 		}
 		return s.SetUpdatedAt(site.ID, updated)
 	}
+	site.Drill.Schedule.LastSlot = existing.Drill.Schedule.LastSlot
 	sources, err := json.Marshal(site.Sources)
 	if err != nil {
 		return err
 	}
-	location, retention, setup, err := siteExtras(site)
+	location, retention, setup, drill, err := siteExtras(site)
 	if err != nil {
 		return err
 	}
@@ -381,8 +395,8 @@ func (s *Store) ImportSite(site model.Site, updated time.Time) error {
 		return err
 	}
 	defer tx.Rollback()
-	_, err = tx.Exec(`UPDATE sites SET name = ?, root = ?, adapter = ?, sources_json = ?, schedule_cron = ?, schedule_enabled = ?, limit_upload_kib = ?, limit_download_kib = ?, location_json = ?, retention_json = ?, setup_json = ?, updated_at = ? WHERE id = ?`,
-		site.Name, site.Root, site.Adapter, string(sources), emptyNil(site.Schedule.Cron), boolInt(site.Schedule.Enabled), site.Limits.UploadKiB, site.Limits.DownloadKiB, location, retention, setup, updated.UTC().Format(time.RFC3339Nano), site.ID)
+	_, err = tx.Exec(`UPDATE sites SET name = ?, root = ?, adapter = ?, sources_json = ?, schedule_cron = ?, schedule_enabled = ?, limit_upload_kib = ?, limit_download_kib = ?, location_json = ?, retention_json = ?, setup_json = ?, drill_json = ?, updated_at = ? WHERE id = ?`,
+		site.Name, site.Root, site.Adapter, string(sources), emptyNil(site.Schedule.Cron), boolInt(site.Schedule.Enabled), site.Limits.UploadKiB, site.Limits.DownloadKiB, location, retention, setup, drill, updated.UTC().Format(time.RFC3339Nano), site.ID)
 	if err != nil {
 		return err
 	}
@@ -397,32 +411,40 @@ func (s *Store) ImportSite(site model.Site, updated time.Time) error {
 	return tx.Commit()
 }
 
-func siteExtras(site model.Site) (string, string, string, error) {
+func siteExtras(site model.Site) (string, string, string, string, error) {
 	location := ""
 	if site.Location.Kind != "" || site.Location.Host != "" || site.Location.User != "" || site.Location.Path != "" {
 		raw, err := json.Marshal(site.Location)
 		if err != nil {
-			return "", "", "", err
+			return "", "", "", "", err
 		}
 		location = string(raw)
 	}
 	rawRetention, err := json.Marshal(site.Retention)
 	if err != nil {
-		return "", "", "", err
+		return "", "", "", "", err
 	}
 	setup := ""
 	if site.Setup != nil {
 		raw, err := json.Marshal(site.Setup)
 		if err != nil {
-			return "", "", "", err
+			return "", "", "", "", err
 		}
 		setup = string(raw)
 	}
-	return location, string(rawRetention), setup, nil
+	drill := ""
+	if site.Drill.Schedule.Cron != "" || site.Drill.Schedule.Enabled || site.Drill.Schedule.LastSlot != "" || site.Drill.WebhookURL != "" {
+		raw, err := json.Marshal(site.Drill)
+		if err != nil {
+			return "", "", "", "", err
+		}
+		drill = string(raw)
+	}
+	return location, string(rawRetention), setup, drill, nil
 }
 
 func (s *Store) GetSite(id string) (model.Site, error) {
-	row := s.DB.QueryRow(`SELECT id, name, root, adapter, sources_json, schedule_cron, schedule_enabled, schedule_last_slot, restore_verified_at, restore_run_id, created_at, limit_upload_kib, limit_download_kib, location_json, retention_json, updated_at, setup_json FROM sites WHERE id = ?`, id)
+	row := s.DB.QueryRow(`SELECT id, name, root, adapter, sources_json, schedule_cron, schedule_enabled, schedule_last_slot, restore_verified_at, restore_run_id, created_at, limit_upload_kib, limit_download_kib, location_json, retention_json, updated_at, setup_json, drill_json FROM sites WHERE id = ?`, id)
 	site, err := scanSite(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.Site{}, fail.New("not_found", "No site is registered with id "+id+".")
@@ -505,9 +527,9 @@ type scanner interface {
 
 func scanSite(row scanner) (model.Site, error) {
 	var site model.Site
-	var sources, cron, slot, verified, runID, location, retention, updated, setup sql.NullString
+	var sources, cron, slot, verified, runID, location, retention, updated, setup, drill sql.NullString
 	var enabled int
-	err := row.Scan(&site.ID, &site.Name, &site.Root, &site.Adapter, &sources, &cron, &enabled, &slot, &verified, &runID, &site.CreatedAt, &site.Limits.UploadKiB, &site.Limits.DownloadKiB, &location, &retention, &updated, &setup)
+	err := row.Scan(&site.ID, &site.Name, &site.Root, &site.Adapter, &sources, &cron, &enabled, &slot, &verified, &runID, &site.CreatedAt, &site.Limits.UploadKiB, &site.Limits.DownloadKiB, &location, &retention, &updated, &setup, &drill)
 	if err != nil {
 		return model.Site{}, err
 	}
@@ -540,6 +562,11 @@ func scanSite(row scanner) (model.Site, error) {
 	site.UpdatedAt = updated.String
 	if setup.Valid && setup.String != "" && setup.String != "null" {
 		if err := json.Unmarshal([]byte(setup.String), &site.Setup); err != nil {
+			return model.Site{}, err
+		}
+	}
+	if drill.Valid && drill.String != "" && drill.String != "null" {
+		if err := json.Unmarshal([]byte(drill.String), &site.Drill); err != nil {
 			return model.Site{}, err
 		}
 	}

@@ -24,6 +24,7 @@ type Inspect struct {
 	Detected           model.Versions    `json:"detected"`
 	LastRun            *RunSummary       `json:"last_run"`
 	Restore            *RestoreStatus    `json:"restore,omitempty"`
+	LatestDrill        *LatestDrill      `json:"latest_drill,omitempty"`
 	RestoreConfidence  string            `json:"restore_confidence"`
 	Tools              map[string]string `json:"tools"`
 	ScheduleInvocation string            `json:"schedule_invocation"`
@@ -90,9 +91,13 @@ func (a *App) Inspect(siteID string) (Inspect, error) {
 		status.PID = 0
 		restore = &status
 	}
+	var latestDrill *LatestDrill
+	if drill, ok := a.ReadLatestDrill(site.ID); ok {
+		latestDrill = &drill
+	}
 	return Inspect{
 		OK: true, Site: site, Detected: detected, LastRun: summary, Restore: restore,
-		RestoreConfidence: confidence, Tools: a.tools(),
+		LatestDrill: latestDrill, RestoreConfidence: confidence, Tools: a.tools(),
 		ScheduleInvocation: a.scheduleLine(),
 	}, nil
 }
@@ -511,8 +516,14 @@ func boolPtr(v bool) *bool {
 }
 
 type Scheduled struct {
-	OK      bool          `json:"ok"`
-	Slot    string        `json:"slot"`
+	OK      bool            `json:"ok"`
+	Slot    string          `json:"slot"`
+	Ran     []ScheduledID   `json:"ran"`
+	Skipped []ScheduledID   `json:"skipped"`
+	Drills  ScheduledDrills `json:"drills"`
+}
+
+type ScheduledDrills struct {
 	Ran     []ScheduledID `json:"ran"`
 	Skipped []ScheduledID `json:"skipped"`
 }
@@ -525,7 +536,8 @@ type ScheduledID struct {
 	Error  string `json:"error,omitempty"`
 }
 
-// RunScheduled runs due contracts. A system cron invokes this; the backup itself does not.
+// RunScheduled runs due backup schedules and due restore drills.
+// A system cron invokes this; neither path asks an agent mid-run.
 func (a *App) RunScheduled(now time.Time) (Scheduled, error) {
 	if now.IsZero() {
 		now = time.Now()
@@ -535,7 +547,11 @@ func (a *App) RunScheduled(now time.Time) (Scheduled, error) {
 	if err != nil {
 		return Scheduled{}, err
 	}
-	result := Scheduled{OK: true, Slot: now.Format("2006-01-02T15:04"), Ran: []ScheduledID{}, Skipped: []ScheduledID{}}
+	result := Scheduled{
+		OK: true, Slot: now.Format("2006-01-02T15:04"),
+		Ran: []ScheduledID{}, Skipped: []ScheduledID{},
+		Drills: ScheduledDrills{Ran: []ScheduledID{}, Skipped: []ScheduledID{}},
+	}
 	for _, site := range sites {
 		if !site.Schedule.Enabled || site.Schedule.Cron == "" {
 			result.Skipped = append(result.Skipped, ScheduledID{ID: site.ID, Reason: "disabled"})
@@ -564,7 +580,52 @@ func (a *App) RunScheduled(now time.Time) (Scheduled, error) {
 		}
 		result.Ran = append(result.Ran, ScheduledID{ID: site.ID, OK: true, RunID: manifest.Snapshot.RunID})
 	}
+	if err := a.runScheduledDrills(sites, result.Slot, &result.Drills); err != nil {
+		return Scheduled{}, err
+	}
 	return result, nil
+}
+
+func (a *App) runScheduledDrills(sites []model.Site, slot string, out *ScheduledDrills) error {
+	for _, site := range sites {
+		if !site.Drill.Schedule.Enabled || site.Drill.Schedule.Cron == "" {
+			out.Skipped = append(out.Skipped, ScheduledID{ID: site.ID, Reason: "disabled"})
+			continue
+		}
+		due, err := schedule.Matches(site.Drill.Schedule.Cron, timeFromSlot(slot))
+		if err != nil {
+			out.Skipped = append(out.Skipped, ScheduledID{ID: site.ID, Reason: err.Error()})
+			continue
+		}
+		if !due {
+			out.Skipped = append(out.Skipped, ScheduledID{ID: site.ID, Reason: "not_due"})
+			continue
+		}
+		if site.Drill.Schedule.LastSlot == slot {
+			out.Skipped = append(out.Skipped, ScheduledID{ID: site.ID, Reason: "already_ran"})
+			continue
+		}
+		drill := site.Drill
+		drill.Schedule.LastSlot = slot
+		if err := a.DB.SaveDrill(site.ID, drill); err != nil {
+			return err
+		}
+		result, err := a.TestRestore(site.ID, "", "")
+		if err != nil {
+			out.Ran = append(out.Ran, ScheduledID{ID: site.ID, Error: err.Error()})
+			continue
+		}
+		out.Ran = append(out.Ran, ScheduledID{ID: site.ID, OK: true, RunID: result.RunID})
+	}
+	return nil
+}
+
+func timeFromSlot(slot string) time.Time {
+	parsed, err := time.ParseInLocation("2006-01-02T15:04", slot, time.Local)
+	if err != nil {
+		return time.Now().Truncate(time.Minute)
+	}
+	return parsed
 }
 
 // HasSuccessfulBackup reports whether test_restore can run without a new backup.

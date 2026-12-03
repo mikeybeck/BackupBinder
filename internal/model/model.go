@@ -12,6 +12,7 @@ type Site struct {
 	Sources           []Source          `json:"sources"`
 	Destinations      []Destination     `json:"destinations"`
 	Schedule          Schedule          `json:"schedule"`
+	Drill             Drill             `json:"drill"`
 	RestoreConfidence RestoreConfidence `json:"restore_confidence"`
 	CreatedAt         string            `json:"created_at,omitempty"`
 	Policy            Policy            `json:"policy"`
@@ -22,6 +23,12 @@ type Site struct {
 	// An empty list means this site is not in the guided walk.
 	Setup     []string `json:"setup,omitempty"`
 	UpdatedAt string   `json:"-"`
+}
+
+// Drill is scheduled scratch restore checks and optional webhook delivery of the report.
+type Drill struct {
+	Schedule   Schedule `json:"schedule"`
+	WebhookURL string   `json:"webhook_url,omitempty"`
 }
 
 // Location is the one place a site's files are read from.

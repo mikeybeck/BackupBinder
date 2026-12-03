@@ -28,11 +28,28 @@ type RestoreResult struct {
 	DatabaseCheck      sqlcheck.Result `json:"database_check,omitempty"`
 	RestoreConfidence  string          `json:"restore_confidence"`
 	LiveSiteUntouched  bool            `json:"live_site_untouched"`
+	DrillReport        string          `json:"drill_report,omitempty"`
 }
 
-// TestRestore checks the archive in a scratch directory and records restore confidence.
+// TestRestore checks the archive in a scratch directory, records restore confidence,
+// and writes a restore-drill report under var/drills.
 func (a *App) TestRestore(siteID, runID, scratch string) (RestoreResult, error) {
-	return a.restore(siteID, runID, scratch)
+	started := time.Now().UTC()
+	snapshotID := ""
+	if run, err := a.successRun(siteID, runID); err == nil && run.Manifest != nil {
+		snapshotID = run.Manifest.Snapshot.ResticSnapshotID
+		if runID == "" {
+			runID = run.Manifest.Snapshot.RunID
+		}
+	}
+	result, err := a.restore(siteID, runID, scratch)
+	if result.RunID == "" {
+		result.RunID = runID
+	}
+	if path := a.finishDrill(siteID, started, snapshotID, result, err); path != "" {
+		result.DrillReport = path
+	}
+	return result, err
 }
 
 // RestoreBackup extracts into a scratch directory and runs the same checks.
