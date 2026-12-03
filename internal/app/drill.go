@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -86,7 +87,40 @@ func validateWebhookURL(raw string) error {
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 		return fail.New("bad_webhook", "A drill webhook must be an http or https URL.")
 	}
+	if webhookHostForbidden(parsed.Hostname()) {
+		return fail.New("bad_webhook", "A drill webhook cannot target link-local or cloud-metadata addresses.")
+	}
 	return nil
+}
+
+// webhookHostForbidden blocks obvious SSRF targets while allowing loopback and
+// RFC1918 — local-first operators often point drills at an on-box receiver.
+func webhookHostForbidden(host string) bool {
+	host = strings.ToLower(strings.TrimSpace(host))
+	switch host {
+	case "metadata", "metadata.google.internal":
+		return true
+	}
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return false
+	}
+	return ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast()
+}
+
+// webhookEgressReport returns a copy safe to POST off-box: keep outcome and
+// snapshot attestation, drop local paths and on-disk report location.
+func webhookEgressReport(report DrillReport) DrillReport {
+	out := report
+	out.Scratch = ""
+	out.ReportPath = ""
+	out.Webhook = nil
+	out.ResticAttestation.ScratchPath = ""
+	if out.Error != nil {
+		code := out.Error.Code
+		out.Error = &DrillError{Code: code, Message: "Restore drill failed."}
+	}
+	return out
 }
 
 // SetDrill updates the restore-drill schedule and optional webhook URL.
@@ -200,7 +234,7 @@ func (a *App) finishDrill(siteID string, started time.Time, snapshotID string, r
 	path := filepath.Join(dir, name+".json")
 	report.ReportPath = path
 	if site.Drill.WebhookURL != "" {
-		report.Webhook = postDrillWebhook(site.Drill.WebhookURL, report)
+		report.Webhook = postDrillWebhook(site.Drill.WebhookURL, webhookEgressReport(report))
 	}
 	if err := writePrivateJSON(path, report); err != nil {
 		return ""
