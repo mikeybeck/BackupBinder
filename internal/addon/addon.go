@@ -4,8 +4,9 @@ package addon
 
 import (
 	"bytes"
-	_ "embed"
+	"embed"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,21 +17,22 @@ import (
 	"backupbinder/internal/model"
 )
 
-//go:embed wordpress.json
-var wordpressJSON []byte
+//go:embed wordpress.json orca.json cursor-agent.json
+var shippedAddonFS embed.FS
 
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
 // Addon is one site adapter. Detection, excludes, and dump commands live in the JSON.
 type Addon struct {
-	ID        string          `json:"id"`
-	Note      string          `json:"note"`
-	Ambiguous string          `json:"ambiguous,omitempty"`
-	Detect    Detect          `json:"detect"`
-	Excludes  []string        `json:"excludes,omitempty"`
-	Database  *Database       `json:"database,omitempty"`
-	Versions  VersionRules    `json:"versions"`
-	Dumps     map[string]Dump `json:"dumps,omitempty"`
+	ID           string          `json:"id"`
+	Note         string          `json:"note"`
+	Ambiguous    string          `json:"ambiguous,omitempty"`
+	Detect       Detect          `json:"detect"`
+	Excludes     []string        `json:"excludes,omitempty"`
+	ExcludeGlobs []string        `json:"exclude_globs,omitempty"`
+	Database     *Database       `json:"database,omitempty"`
+	Versions     VersionRules    `json:"versions"`
+	Dumps        map[string]Dump `json:"dumps,omitempty"`
 }
 
 // Detect names the files that mark a site root.
@@ -127,12 +129,30 @@ type Connection struct {
 
 // Load returns the shipped addons, then any JSON files that override them by id.
 func Load() ([]Addon, error) {
-	shipped, err := parse(wordpressJSON, "wordpress.json")
+	var out []Addon
+	index := map[string]int{}
+	err := fs.WalkDir(shippedAddonFS, ".", func(name string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() || !strings.HasSuffix(name, ".json") {
+			return nil
+		}
+		text, err := shippedAddonFS.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		item, err := parse(text, name)
+		if err != nil {
+			return err
+		}
+		index[item.ID] = len(out)
+		out = append(out, item)
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	out := []Addon{shipped}
-	index := map[string]int{shipped.ID: 0}
 	for _, dir := range addonDirs() {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
@@ -159,6 +179,14 @@ func Load() ([]Addon, error) {
 		}
 	}
 	return out, nil
+}
+
+// FileExcludes is the exclude list for a files source: path names plus globs.
+func (a Addon) FileExcludes() []string {
+	out := make([]string, 0, len(a.Excludes)+len(a.ExcludeGlobs))
+	out = append(out, a.Excludes...)
+	out = append(out, a.ExcludeGlobs...)
+	return out
 }
 
 // ByID returns one loaded addon.
@@ -589,6 +617,11 @@ func (a Addon) validate() error {
 			return err
 		}
 	}
+	for _, pattern := range a.ExcludeGlobs {
+		if err := excludeGlob(pattern); err != nil {
+			return err
+		}
+	}
 	if a.Database != nil {
 		if err := a.Database.validate(a.Dumps); err != nil {
 			return err
@@ -709,6 +742,17 @@ func argvToken(arg string) error {
 func relativePath(name string) error {
 	if name == "" || filepath.IsAbs(name) || strings.Contains(name, "..") {
 		return fail.New("bad_addon", "Addon paths must stay inside the site.")
+	}
+	return nil
+}
+
+func excludeGlob(pattern string) error {
+	pattern = strings.TrimSpace(pattern)
+	if pattern == "" || filepath.IsAbs(pattern) || strings.Contains(pattern, "..") {
+		return fail.New("bad_addon", "Exclude globs must stay inside the site.")
+	}
+	if !strings.ContainsAny(pattern, "*?[") {
+		return fail.New("bad_addon", "Exclude globs need a wildcard; use excludes for exact path names.")
 	}
 	return nil
 }

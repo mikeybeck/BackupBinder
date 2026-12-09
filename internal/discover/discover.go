@@ -44,11 +44,19 @@ func SkipReason(rel string) string {
 }
 
 // ExcludeReason reports why an addon exclude leaves a relative path out.
+// Exact names and path prefixes work as before. Patterns with *, ?, or ** are globs
+// (for example **/auth.json or **/.env.*).
 func ExcludeReason(rel string, excludes []string) string {
 	rel = filepath.ToSlash(rel)
 	for _, raw := range excludes {
 		pattern := filepath.ToSlash(strings.TrimSpace(raw))
 		if pattern == "" {
+			continue
+		}
+		if strings.ContainsAny(pattern, "*?[") {
+			if matchExcludeGlob(rel, pattern) {
+				return excludeLabel(pattern)
+			}
 			continue
 		}
 		if !strings.Contains(pattern, "/") {
@@ -64,6 +72,33 @@ func ExcludeReason(rel string, excludes []string) string {
 		}
 	}
 	return ""
+}
+
+func matchExcludeGlob(rel, pattern string) bool {
+	rel = filepath.ToSlash(rel)
+	pattern = filepath.ToSlash(pattern)
+	if strings.HasPrefix(pattern, "**/") {
+		suffix := pattern[3:]
+		if ok, err := filepath.Match(suffix, rel); err == nil && ok {
+			return true
+		}
+		if i := strings.LastIndex(rel, "/"); i >= 0 {
+			if ok, err := filepath.Match(suffix, rel[i+1:]); err == nil && ok {
+				return true
+			}
+		}
+		for i := 0; i < len(rel); i++ {
+			if rel[i] != '/' {
+				continue
+			}
+			if ok, err := filepath.Match(suffix, rel[i+1:]); err == nil && ok {
+				return true
+			}
+		}
+		return false
+	}
+	ok, err := filepath.Match(pattern, rel)
+	return err == nil && ok
 }
 
 func excludeLabel(pattern string) string {
@@ -164,8 +199,8 @@ func Site(path, name, id string) (Result, error) {
 		if matched.Note != "" {
 			note = matched.Note
 		}
-		if len(matched.Excludes) > 0 {
-			excludes = matched.Excludes
+		if list := matched.FileExcludes(); len(list) > 0 {
+			excludes = list
 		}
 		if matched.Database != nil {
 			source, err := matched.DatabaseSource(root)

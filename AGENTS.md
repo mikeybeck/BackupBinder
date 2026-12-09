@@ -25,7 +25,7 @@ Agent → MCP (stdio) / JSON CLI → app / agent catalog → addons + destinatio
 
 | Edge | Mechanism | Examples |
 |------|-----------|----------|
-| Site type (source) | `internal/addon/*.json` + optional `addons/` override dir | WordPress detect, excludes, dump commands, version rules |
+| Site type (source) | `internal/addon/*.json` + optional `addons/` override dir | WordPress / Orca / Cursor-agent detect, excludes, exclude_globs, dump commands, version rules |
 | Destination kind | `internal/destination/*.json` + optional `destinations/` override dir | SFTP, S3, B2, disk, gdrive — fields, URL templates, credential env, few named Go hooks |
 | Engine | Go packages | Capture, archive, retention, restore, store — not per-vendor forks |
 

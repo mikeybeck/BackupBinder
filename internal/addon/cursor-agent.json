@@ -1,0 +1,27 @@
+{
+  "id": "cursor-agent",
+  "note": "Cursor agent data home (chats, project transcripts, tools). Files only. Auth and env files are excluded by default. Restore is scratch-only; copy back into Cursor yourself if you need them live again.",
+  "ambiguous": "That folder contains more than one Cursor agent data home. Pass the .cursor directory that contains projects/ and chats/.",
+  "detect": {
+    "files": ["cli-config.json", "projects", "chats"],
+    "depth": 2,
+    "skip": ["node_modules", "cache", ".cache", ".git"]
+  },
+  "excludes": [
+    "node_modules",
+    "cache",
+    ".cache",
+    ".git",
+    "ai-tracking",
+    "statsig-cache.json",
+    "sandbox-policies",
+    "plugins"
+  ],
+  "exclude_globs": [
+    "**/auth.json",
+    "**/mcp-auth.json",
+    "**/.env",
+    "**/.env.*",
+    "**/credentials.json"
+  ]
+}

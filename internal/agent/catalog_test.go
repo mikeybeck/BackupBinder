@@ -15,7 +15,7 @@ func TestCatalogIncludesSetup(t *testing.T) {
 	if !doc.OK || doc.Instructions == "" {
 		t.Fatal(doc.Instructions)
 	}
-	for _, needle := range []string{"scratch", "restic password", "phase may be", "mysqldump"} {
+	for _, needle := range []string{"scratch", "restic password", "phase may be", "mysqldump", "Orca home", "cursor-agent"} {
 		if !strings.Contains(doc.Instructions, needle) {
 			t.Fatalf("instructions missing %q", needle)
 		}

@@ -112,6 +112,15 @@ func TestExcludeReason(t *testing.T) {
 	if ExcludeReason("wp-content/uploads/note.txt", []string{"wp-content/upgrade"}) != "" {
 		t.Fatal("uploads")
 	}
+	if ExcludeReason("projects/demo/mcp-auth.json", []string{"**/mcp-auth.json"}) != "mcp-auth.json" {
+		t.Fatal("mcp-auth glob")
+	}
+	if got := ExcludeReason("nested/.env.local", []string{"**/.env.*"}); got != "env.*" {
+		t.Fatalf("env glob %q", got)
+	}
+	if ExcludeReason("projects/demo/readme.txt", []string{"**/mcp-auth.json"}) != "" {
+		t.Fatal("readme should be kept")
+	}
 }
 
 func TestSkipReason(t *testing.T) {

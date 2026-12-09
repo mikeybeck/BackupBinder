@@ -8,6 +8,53 @@ import (
 	"testing"
 )
 
+func TestShippedOrcaAndCursorAgentAddons(t *testing.T) {
+	loaded, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]Addon{}
+	for _, item := range loaded {
+		ids[item.ID] = item
+	}
+	for _, id := range []string{"wordpress", "orca", "cursor-agent"} {
+		if _, ok := ids[id]; !ok {
+			t.Fatalf("missing %s in %#v", id, ids)
+		}
+	}
+	if len(ids["orca"].ExcludeGlobs) == 0 || len(ids["cursor-agent"].ExcludeGlobs) == 0 {
+		t.Fatal("expected exclude_globs on orca and cursor-agent")
+	}
+	orcaRoot := t.TempDir()
+	for _, name := range []string{"projects", "workspaces"} {
+		if err := os.Mkdir(filepath.Join(orcaRoot, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	found, root, ok, err := Find(orcaRoot)
+	if err != nil || !ok || found.ID != "orca" || root != orcaRoot {
+		t.Fatalf("orca find %#v root %s ok %v err %v", found, root, ok, err)
+	}
+	cursorRoot := t.TempDir()
+	if err := os.WriteFile(filepath.Join(cursorRoot, "cli-config.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"projects", "chats"} {
+		if err := os.Mkdir(filepath.Join(cursorRoot, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	found, root, ok, err = Find(cursorRoot)
+	if err != nil || !ok || found.ID != "cursor-agent" || root != cursorRoot {
+		t.Fatalf("cursor find %#v root %s ok %v err %v", found, root, ok, err)
+	}
+	excludes := found.FileExcludes()
+	joined := strings.Join(excludes, "\n")
+	if !strings.Contains(joined, "**/mcp-auth.json") {
+		t.Fatalf("excludes %#v", excludes)
+	}
+}
+
 func TestFirstDatabaseHostWins(t *testing.T) {
 	dir := t.TempDir()
 	config := "<?php\ndefine('DB_HOST', 'localhost:/tmp/local.sock');\ndefine('DB_HOST', 'localhost');\ndefine('DB_NAME', 'local');\ndefine('DB_USER', 'root');\ndefine('DB_PASSWORD', 'secret');\n"

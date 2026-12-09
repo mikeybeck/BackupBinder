@@ -1,0 +1,30 @@
+{
+  "id": "orca",
+  "note": "Orca home: projects/ and workspaces/ under one root. Files only. Restore is scratch-only; put files back into Orca yourself if you need them live again.",
+  "ambiguous": "That folder contains more than one Orca home. Pass the Orca root that contains both projects/ and workspaces/.",
+  "detect": {
+    "files": ["projects", "workspaces"],
+    "depth": 2,
+    "skip": ["node_modules", "cache", ".cache", ".git", "drive-downloads", "test-results"]
+  },
+  "excludes": [
+    "node_modules",
+    "cache",
+    ".cache",
+    ".git",
+    "drive-downloads",
+    "test-results",
+    "coverage",
+    "dist",
+    "build",
+    ".turbo",
+    ".next"
+  ],
+  "exclude_globs": [
+    "**/auth.json",
+    "**/mcp-auth.json",
+    "**/.env",
+    "**/.env.*",
+    "**/credentials.json"
+  ]
+}
