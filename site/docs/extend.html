@@ -63,14 +63,15 @@
             <h2>Site type (addon)</h2>
             <p>Start from <code>wordpress.json</code>. An addon names:</p>
             <ul>
-              <li><code>detect</code> — marker files, search depth, and directories to skip while looking for a root</li>
-              <li><code>excludes</code> — paths left out of the file capture</li>
+              <li><code>detect</code> — marker files or directories, search depth, and directories to skip while looking for a root</li>
+              <li><code>excludes</code> — path names left out of the file capture</li>
+              <li><code>exclude_globs</code> (optional) — wildcard patterns such as <code>**/auth.json</code> or <code>**/.env.*</code></li>
               <li><code>database</code> (optional) — how to read connection fields from a config file, and which dump methods to try</li>
               <li><code>versions</code> (optional) — how to read an app version and component headers</li>
               <li><code>dumps</code> — named dump methods the database block can call</li>
             </ul>
             <p>Dump engines the program understands are <code>argv</code> (a fixed argument list, with placeholders such as <code>{root}</code> and <code>{output}</code>) and <code>mysqldump</code>. Remote dumps use <code>remote_argv</code> when the site is read over SFTP. The password is never a field on the site contract: it stays in the config file the addon names, or under <code>var/secrets/</code> when saved there.</p>
-            <p>A directory that matches no addon is files only. On an existing site, <code>set_adapter</code> re-reads the tree; <code>--adapter files</code> forces files only.</p>
+            <p>Shipped site types include WordPress, Orca home (<code>orca</code>), and Cursor agent data (<code>cursor-agent</code>). A directory that matches no addon is files only. On an existing site, <code>set_adapter</code> re-reads the tree; <code>--adapter files</code> forces files only.</p>
 
             <h2>Destination kind</h2>
             <p>Start from an existing kind that matches the shape you need (SFTP for host/user/path, S3 or B2 for bucket and keys, disk for a local path, gdrive for rclone). A kind names:</p>
