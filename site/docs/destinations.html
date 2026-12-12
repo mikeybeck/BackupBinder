@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Destinations — BackupBinder</title>
+  <title>Destinations — BackupBinder copies of the archive</title>
   <meta name="description" content="Copy a finished BackupBinder archive to SFTP, disk, S3, B2, or Google Drive. A local archive is already a complete backup."/>
   <link rel="canonical" href="https://backupbinder.com/docs/destinations"/>
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="BackupBinder"/>
-  <meta property="og:title" content="Destinations — BackupBinder"/>
+  <meta property="og:title" content="Destinations — BackupBinder copies of the archive"/>
   <meta property="og:description" content="Copy a finished BackupBinder archive to SFTP, disk, S3, B2, or Google Drive. A local archive is already a complete backup."/>
   <meta property="og:url" content="https://backupbinder.com/docs/destinations"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&amp;family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="../styles.css"/>
 </head>
 <body>
@@ -45,19 +45,24 @@
               <div class="doc-more__list">
                 <a href="install.html">Install</a>
                 <a href="first-backup.html">First backup</a>
+                <a href="sites.html">Sites</a>
                 <a href="restore.html">Restore</a>
                 <a href="check.html">Check</a>
+                <a href="drills.html">Drills</a>
                 <a href="schedules.html">Schedules</a>
                 <a href="destinations.html" aria-current="page">Destinations</a>
                 <a href="extend.html">Extend</a>
+                <a href="backup-agent.html">Backup agent</a>
                 <a href="agents.html">Agents</a>
+                <a href="mcp.html">MCP</a>
+                <a href="commands.html">Commands</a>
                 <a href="trouble.html">Trouble</a>
               </div>
             </details>
           </nav>
           <div class="doc-prose">
             <h2>Where the files are read</h2>
-            <p>Each site is read from one place: a directory on this machine, or one SFTP server. Saving a server replaces the previous server. The next backup copies that server into the local directory, then archives that copy. That step is covered on the <a href="first-backup.html">first backup</a> page.</p>
+            <p>Each site is read from one place: a directory on this machine, or one SFTP server. Saving a server replaces the previous server. The next backup copies that server into the local directory, then archives that copy. That step is covered on the <a href="first-backup.html">first backup</a> page and on <a href="sites.html">Sites</a>.</p>
 
             <h2>Where the archive is copied</h2>
             <p>A destination receives a copy of the finished local archive. With no destination enabled, the run stays on this computer. You can save a destination and leave it disabled. It is used on a later backup only after you enable it.</p>
@@ -65,19 +70,35 @@
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder add_destination --id SITE --root /path/to/site --kind sftp --host files.example --user backup --path /repos/site
 ./bin/backupbinder set_destination --id SITE --root /path/to/site --destination DESTINATION --enabled
 ./bin/backupbinder remove_destination --id SITE --root /path/to/site --destination DESTINATION</code></pre>
-            <p>SFTP as a destination can be a different host from the server the site is read from. SSH uses the keys already on this machine. <code>--path</code> on a destination is the folder the archive is copied into. The JSON from <code>add_destination</code> includes a destination id. Pass that id to <code>set_destination</code> and <code>remove_destination</code>.</p>
+            <p>SFTP as a destination can be a different host from the server the site is read from. SSH uses the keys already on this machine. <code>--path</code> on a destination is the folder the archive is copied into. <code>--remote-path</code> names the same folder. The JSON from <code>add_destination</code> includes a destination id. Pass that id to <code>set_destination</code> and <code>remove_destination</code>.</p>
+            <p>Omit <code>--enabled</code> when adding, and the destination is saved disabled. Enabling probes that the destination can be reached. A destination saved disabled is not contacted until you enable it.</p>
+
+            <h2>SFTP</h2>
+            <p>Fields are host, user, and path. The restic URL uses those three. There is no password field.</p>
+
+            <h2>Disk</h2>
+            <p>Field is the absolute disk path, passed as <code>--path</code> or <code>--remote-path</code>. The path cannot be the live site or the restic repository. The directory is created before the copy when needed.</p>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder add_destination --id SITE --root /path/to/site --kind disk --path /mnt/backup-disk/SITE</code></pre>
+
+            <h2>S3</h2>
+            <p>Fields are bucket, optional prefix, and optional endpoint (hostname, defaulting in the form placeholder to <code>s3.amazonaws.com</code>). Access key and secret key are required at setup, stored under <code>var/secrets/</code>, and not printed back.</p>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder add_destination --id SITE --root /path/to/site --kind s3 --bucket BUCKET --prefix SITE --access-key KEY --secret-key SECRET</code></pre>
+
+            <h2>Backblaze B2</h2>
+            <p>Fields are bucket and optional prefix. <code>--access-key</code> is the B2 account id. <code>--secret-key</code> is the application key. Both stay under <code>var/secrets/</code>.</p>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder add_destination --id SITE --root /path/to/site --kind b2 --bucket BUCKET --access-key ACCOUNT --secret-key KEY</code></pre>
 
             <h2>Google Drive</h2>
-            <p>Google Drive uses restic's rclone backend. Put rclone on <code>PATH</code> or at <code>.tools/rclone</code>, create a remote with <code>rclone config</code>, and confirm the name appears in <code>rclone listremotes</code>. Then pass that remote name and a folder path.</p>
+            <p>Google Drive uses restic's rclone backend. Put rclone on <code>PATH</code> or at <code>.tools/rclone</code>, create a remote with <code>rclone config</code>, and confirm the name appears in <code>rclone listremotes</code>. Then pass that remote name and a folder path. Do not ask for a Google password; rclone already holds that login.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder add_destination --id SITE --root /path/to/site --kind gdrive --host REMOTE --path backupbinder/SITE</code></pre>
-            <p>For this kind, <code>--host</code> is the rclone remote name and <code>--path</code> is the folder in Drive. Saving an enabled Google Drive destination, or starting a backup that uses one, checks that the remote exists before any local snapshot work.</p>
+            <p>For this kind, <code>--host</code> is the rclone remote name and <code>--path</code> is the folder in Drive. Saving an enabled Google Drive destination, or starting a backup that uses one, checks that the remote exists before any local snapshot work. Copies pace Drive API calls. For large sites, prefer your own Google client id in rclone config.</p>
 
             <h2>Secrets</h2>
-            <p><code>var/secrets/</code> holds the restic password and any destination credentials, mode <code>0600</code>. Access keys and secret keys are not printed back. They are rejected if you put them in <code>var/sites/&lt;id&gt;.json</code>.</p>
-            <p>S3 takes a bucket, an access key, and a secret key, plus an optional prefix and an optional endpoint. B2 takes a bucket, an account id, and an application key, plus an optional prefix. The keys are stored under <code>var/secrets/</code>.</p>
+            <p><code>var/secrets/</code> holds the restic password and any destination credentials, mode <code>0600</code>. Access keys and secret keys are not printed back. They are rejected if you put them in <code>var/sites/&lt;id&gt;.json</code>. <code>inspect_site</code> reports credentials as present or missing.</p>
 
             <h2>Adding a kind</h2>
             <p>A JSON file in <code>destinations/</code> next to the program can add a destination kind or replace one with the same id. The file names the fields, the restic URL template, credential environment variables, helper tools, and a few named checks the program already knows. The primary local repository stays built in. Step-by-step shape and the allowed hooks are on the <a href="extend.html">Extend</a> page.</p>
+
           </div>
           <nav class="doc-pager" aria-label="Adjacent pages">
             <a href="schedules.html"><span>Previous</span> Schedules</a>
@@ -89,7 +110,7 @@
 
     <footer class="drawer-foot">
       <p><strong>BackupBinder</strong> · Site backups on this machine</p>
-      <p class="muted">Open source. No cloud account required for a complete local backup.</p>
+      <p class="muted">Open source under GPL-3.0-or-later. No cloud account required for a complete local backup. · <a href="https://github.com/mikeybeck/BackupBinder">GitHub</a></p>
     </footer>
   </div>
 </body>

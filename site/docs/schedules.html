@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Schedules — BackupBinder</title>
-  <meta name="description" content="Schedule BackupBinder with system cron, choose how many snapshots to keep, and cap repository speed."/>
+  <title>Schedules — BackupBinder cron, retention, and drills</title>
+  <meta name="description" content="Schedule BackupBinder with system cron, run due restore drills, choose how many snapshots to keep, and cap repository speed."/>
   <link rel="canonical" href="https://backupbinder.com/docs/schedules"/>
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="BackupBinder"/>
-  <meta property="og:title" content="Schedules — BackupBinder"/>
-  <meta property="og:description" content="Schedule BackupBinder with system cron, choose how many snapshots to keep, and cap repository speed."/>
+  <meta property="og:title" content="Schedules — BackupBinder cron, retention, and drills"/>
+  <meta property="og:description" content="Schedule BackupBinder with system cron, run due restore drills, choose how many snapshots to keep, and cap repository speed."/>
   <meta property="og:url" content="https://backupbinder.com/docs/schedules"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&amp;family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="../styles.css"/>
 </head>
 <body>
@@ -45,12 +45,17 @@
               <div class="doc-more__list">
                 <a href="install.html">Install</a>
                 <a href="first-backup.html">First backup</a>
+                <a href="sites.html">Sites</a>
                 <a href="restore.html">Restore</a>
                 <a href="check.html">Check</a>
+                <a href="drills.html">Drills</a>
                 <a href="schedules.html" aria-current="page">Schedules</a>
                 <a href="destinations.html">Destinations</a>
                 <a href="extend.html">Extend</a>
+                <a href="backup-agent.html">Backup agent</a>
                 <a href="agents.html">Agents</a>
+                <a href="mcp.html">MCP</a>
+                <a href="commands.html">Commands</a>
                 <a href="trouble.html">Trouble</a>
               </div>
             </details>
@@ -59,12 +64,13 @@
             <h2>Turn the schedule on</h2>
             <p>The change needs the site's id and its exact root. The default expression is <code>15 3 * * *</code>, which is 03:15 every day. <code>--no-schedule</code> during setup leaves the schedule off.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder set_schedule --id SITE --root /path/to/site --cron "15 3 * * *" --enabled</code></pre>
-            <p>Saving the fields does not start a backup by itself. Something on this machine has to call the program.</p>
+            <p>Omit <code>--cron</code> or <code>--enabled</code> to leave that saved value unchanged. Pass <code>--enabled=false</code> to turn a saved schedule off. Saving the fields does not start a backup by itself. Something on this machine has to call the program.</p>
 
             <h2>The cron line</h2>
-            <p>Point system cron at the binary once a minute. <code>run_scheduled</code> looks at each site and backs up the ones that are due. It calls the same path as <code>create_backup</code>. Nothing in that path stops to ask a question.</p>
+            <p>Point system cron at the binary once a minute. <code>run_scheduled</code> looks at each site and backs up the ones that are due. It calls the same path as <code>create_backup</code>. After due backups, it runs due restore drills with the same path as <code>test_restore</code>. Nothing in that path stops to ask a question.</p>
             <pre class="sheet" tabindex="0"><code>* * * * * /path/to/backupbinder --home /path/to/var run_scheduled</code></pre>
             <p><code>doctor</code> prints this line with your binary path and data directory filled in. It still does not install the line. <code>inspect_site</code> shows the cron fields saved on one site.</p>
+            <p>A site is skipped when the schedule is disabled, the current minute does not match, or that minute already ran. The JSON result lists backups under <code>ran</code> and <code>skipped</code>, and drills under <code>drills</code>. Drill scheduling is on <a href="drills.html">Drills</a>.</p>
 
             <h2>How many snapshots to keep</h2>
             <p>Each successful run is a restic snapshot. Unchanged file data is stored once. A new site keeps the newest 3 snapshots, 24 hourly, 14 daily, 8 weekly, 12 monthly, and 2 yearly. A snapshot stays if any of those rules keeps it.</p>
@@ -72,15 +78,16 @@
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder set_retention --id SITE --root /path/to/site --keep-daily 14 --keep-weekly 8
 ./bin/backupbinder apply_retention --id SITE --root /path/to/site</code></pre>
             <p><code>0</code> skips that one rule. Set every count to <code>0</code> and every snapshot is kept. Leave a flag off and that count stays as it is. The flags are <code>--keep-last</code>, <code>--keep-hourly</code>, <code>--keep-daily</code>, <code>--keep-weekly</code>, <code>--keep-monthly</code>, and <code>--keep-yearly</code>.</p>
-            <p>Saving the rules applies them immediately when a repository already exists. If there is no repository yet, they apply on the next backup. The same form is on the site page.</p>
+            <p>Saving the rules applies them immediately when a repository already exists. If there is no repository yet, they apply on the next backup. The same form is on the site page. Change retention with <code>set_retention</code>; there is no separate prune command on the agent surface.</p>
 
             <h2>Slow the copy down</h2>
             <p>A site can cap restic repository traffic. The numbers are KiB per second, matching restic <code>--limit-upload</code> and <code>--limit-download</code>. <code>0</code> or a blank field means that direction stays unlimited.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder set_limits --id SITE --root /path/to/site --limit-upload 1024 --limit-download 1024</code></pre>
             <p>The cap applies to backup, copies to other destinations, checks, and restores, including a scheduled run. The same fields are on the site page.</p>
+
           </div>
           <nav class="doc-pager" aria-label="Adjacent pages">
-            <a href="check.html"><span>Previous</span> Check</a>
+            <a href="drills.html"><span>Previous</span> Drills</a>
             <a class="next" href="destinations.html"><span>Next</span> Destinations</a>
           </nav>
         </div>
@@ -89,7 +96,7 @@
 
     <footer class="drawer-foot">
       <p><strong>BackupBinder</strong> · Site backups on this machine</p>
-      <p class="muted">Open source. No cloud account required for a complete local backup.</p>
+      <p class="muted">Open source under GPL-3.0-or-later. No cloud account required for a complete local backup. · <a href="https://github.com/mikeybeck/BackupBinder">GitHub</a></p>
     </footer>
   </div>
 </body>

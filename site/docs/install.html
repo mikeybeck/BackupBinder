@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Install — BackupBinder</title>
+  <title>Install — BackupBinder local backup agent</title>
   <meta name="description" content="Install BackupBinder on this machine, check the tools, run a first backup, and test a restore into an empty scratch folder."/>
   <link rel="canonical" href="https://backupbinder.com/docs/install"/>
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="BackupBinder"/>
-  <meta property="og:title" content="Install — BackupBinder"/>
+  <meta property="og:title" content="Install — BackupBinder local backup agent"/>
   <meta property="og:description" content="Install BackupBinder on this machine, check the tools, run a first backup, and test a restore into an empty scratch folder."/>
   <meta property="og:url" content="https://backupbinder.com/docs/install"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&amp;family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="../styles.css"/>
 </head>
 <body>
@@ -36,7 +36,7 @@
         <div class="folder__tab-label" aria-hidden="true">Install</div>
         <div class="folder__face">
           <h1 id="doc-title">Install BackupBinder on this machine.</h1>
-          <p class="lede">Build the program, check that the tools are present, take a first backup, then run <code>test_restore</code> into an empty scratch folder. That inventory check is how you know the archive is usable.</p>
+          <p class="lede">Build the program, check that the tools are present, take a first backup, then run test_restore into an empty scratch folder. That inventory check is how you know the archive is usable.</p>
           <nav class="doc-index" aria-label="Handbook">
             <a href="index.html">Handbook</a>
             <a href="install.html" aria-current="page">Install</a>
@@ -45,12 +45,17 @@
               <div class="doc-more__list">
                 <a href="install.html" aria-current="page">Install</a>
                 <a href="first-backup.html">First backup</a>
+                <a href="sites.html">Sites</a>
                 <a href="restore.html">Restore</a>
                 <a href="check.html">Check</a>
+                <a href="drills.html">Drills</a>
                 <a href="schedules.html">Schedules</a>
                 <a href="destinations.html">Destinations</a>
                 <a href="extend.html">Extend</a>
+                <a href="backup-agent.html">Backup agent</a>
                 <a href="agents.html">Agents</a>
+                <a href="mcp.html">MCP</a>
+                <a href="commands.html">Commands</a>
                 <a href="trouble.html">Trouble</a>
               </div>
             </details>
@@ -61,21 +66,32 @@
               <li>Build the binary (below).</li>
               <li>Run <code>doctor</code> so restic is found.</li>
               <li>Take a <a href="first-backup.html">first backup</a>.</li>
-              <li>Check it with <a href="restore.html"><code>test_restore</code></a> into an empty scratch folder — never the live site. For archive integrity without extracting, see <a href="check.html">Check</a>.</li>
+              <li>Check it with <a href="restore.html"><code>test_restore</code></a> into an empty scratch folder. The live site stays unwritten. For archive integrity without extracting, see <a href="check.html">Check</a>.</li>
+              <li>If an agent will operate the program, read <a href="backup-agent.html">Backup agent</a> and connect <a href="mcp.html">MCP</a>.</li>
             </ol>
 
             <h2>Build</h2>
-            <p>You need Go to compile the program. The <code>backupbinder</code> binary does not download restic by itself — put restic on <code>PATH</code>, under <code>.tools/</code>, or set <code>BACKUPBINDER_RESTIC</code>. In this repository checkout, <code>./run setup</code> (or <code>./run deps</code>) can download restic into <code>.tools/</code> and build the binary for you.</p>
+            <p>You need Go to compile the program. The <code>backupbinder</code> binary does not download restic by itself: put restic on <code>PATH</code>, under <code>.tools/</code>, or set <code>BACKUPBINDER_RESTIC</code>. In this repository checkout, <code>./run setup</code> (or <code>./run deps</code>) can download restic into <code>.tools/</code> and build the binary for you.</p>
             <p>From a checkout of the repository:</p>
             <pre class="sheet" tabindex="0"><code>git clone https://github.com/mikeybeck/BackupBinder.git
 cd BackupBinder
 ./run setup
 # or: go build -o bin/backupbinder ./cmd/backupbinder</code></pre>
-            <p>The examples below assume you are in that directory and the binary is <code>bin/backupbinder</code>.</p>
+            <p>The examples in this handbook assume you are in that directory and the binary is <code>bin/backupbinder</code>.</p>
 
             <h2>Where the data goes</h2>
-            <p>Runs, the registry, site files, and secrets live in one data directory. In this checkout that directory is <code>var/</code>. Pass <code>--home</code>, or set <code>BACKUPBINDER_HOME</code>, to put it somewhere else.</p>
-            <p>Leave <code>var/</code> and <code>.tools/</code> out of git. <code>var/secrets/</code> holds the restic password and destination credentials, mode <code>0600</code>.</p>
+            <p>Runs, the registry, site files, and secrets live in one data directory. In this checkout that directory is <code>var/</code>. Pass <code>--home</code> before the command, or set <code>BACKUPBINDER_HOME</code>, to put it somewhere else.</p>
+            <ul>
+              <li><code>registry.sqlite</code>: sites, runs, and restore confidence</li>
+              <li><code>sites/&lt;id&gt;.json</code>: the hand-editable contract</li>
+              <li><code>secrets/</code>: restic password and destination credentials, mode <code>0600</code></li>
+              <li><code>manifests/&lt;site&gt;/</code>: one JSON manifest per successful run</li>
+              <li><code>scratch/&lt;site&gt;/</code>: default empty restore directories</li>
+              <li><code>drills/&lt;site&gt;/</code>: restore-drill reports</li>
+              <li><code>copies/</code>: local copies of sites read over SFTP</li>
+              <li><code>restic/&lt;site id&gt;/</code>: the local repository for that site</li>
+            </ul>
+            <p>Leave <code>var/</code> and <code>.tools/</code> out of git. If you back up the BackupBinder checkout itself, keep <code>--home</code> outside that tree so default scratch is not inside the live site root.</p>
 
             <h2>Restic</h2>
             <p>Restic is a separate program. BackupBinder looks for it in this order:</p>
@@ -86,9 +102,10 @@ cd BackupBinder
             </ol>
             <p>A backup needs restic. The other tools below are for particular kinds of copy.</p>
 
-            <h2>Rclone, rsync, and ssh</h2>
+            <h2>Rclone, rsync, ssh, and dump tools</h2>
             <p>Google Drive uses rclone. The lookup is the same shape: <code>BACKUPBINDER_RCLONE</code> if set, then <code>.tools/rclone</code>, then <code>rclone</code> on <code>PATH</code>. A local backup, and copies to SFTP, disk, S3, or B2, do not need rclone.</p>
             <p>A site that lives on a server is copied here with rsync over SSH, then archived. Those two programs come from the system. SFTP uses the SSH keys already on this machine. There is no field for an SSH password.</p>
+            <p>Live WordPress dumps need <code>wp</code> or <code>mysqldump</code>. PHP for wp-cli can be set with <code>BACKUPBINDER_PHP</code> when that path is required. Files-only sites, including Orca and Cursor agent data, do not use those dump tools.</p>
 
             <h2>See what this machine has</h2>
             <p><code>doctor</code> prints the data directory, whether restic, rclone, rsync, ssh, mysqldump, and <code>wp</code> were found, an MCP config, and the cron line you would install yourself. It runs when restic is missing. It does not install anything. A backup needs restic (<code>ready</code>). Live WordPress dumps also need <code>wp</code> or <code>mysqldump</code>; the shipped fixture uses a <code>database.sql</code> file instead.</p>
@@ -98,7 +115,8 @@ cd BackupBinder
             <h2>Open the browser</h2>
             <p><code>serve</code> binds to this machine only.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder serve --host 127.0.0.1 --port 47831</code></pre>
-            <p>Then open <a href="http://127.0.0.1:47831/">http://127.0.0.1:47831/</a>. From there, choose <strong>Set up a backup</strong>. The <a href="first-backup.html">first backup</a> page is the same walk, from the command line.</p>
+            <p>Then open <a href="http://127.0.0.1:47831/">http://127.0.0.1:47831/</a>. From there, choose <strong>Set up a backup</strong>. The <a href="first-backup.html">first backup</a> page is the same walk, from the command line. On setup or UI errors, filled fields stay as you typed them.</p>
+
           </div>
           <nav class="doc-pager" aria-label="Adjacent pages">
             <a href="index.html"><span>Previous</span> Handbook</a>

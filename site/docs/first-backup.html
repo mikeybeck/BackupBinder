@@ -4,16 +4,16 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>First backup — BackupBinder</title>
-  <meta name="description" content="Set up a BackupBinder site from a directory or a server, then see what a run stores."/>
+  <meta name="description" content="Set up a BackupBinder site from a directory or a server, then see what a run stores. Works from the CLI, the browser, or a backup agent."/>
   <link rel="canonical" href="https://backupbinder.com/docs/first-backup"/>
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="BackupBinder"/>
   <meta property="og:title" content="First backup — BackupBinder"/>
-  <meta property="og:description" content="Set up a BackupBinder site from a directory or a server, then see what a run stores."/>
+  <meta property="og:description" content="Set up a BackupBinder site from a directory or a server, then see what a run stores. Works from the CLI, the browser, or a backup agent."/>
   <meta property="og:url" content="https://backupbinder.com/docs/first-backup"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&amp;family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="../styles.css"/>
 </head>
 <body>
@@ -45,21 +45,27 @@
               <div class="doc-more__list">
                 <a href="install.html">Install</a>
                 <a href="first-backup.html" aria-current="page">First backup</a>
+                <a href="sites.html">Sites</a>
                 <a href="restore.html">Restore</a>
                 <a href="check.html">Check</a>
+                <a href="drills.html">Drills</a>
                 <a href="schedules.html">Schedules</a>
                 <a href="destinations.html">Destinations</a>
                 <a href="extend.html">Extend</a>
+                <a href="backup-agent.html">Backup agent</a>
                 <a href="agents.html">Agents</a>
+                <a href="mcp.html">MCP</a>
+                <a href="commands.html">Commands</a>
                 <a href="trouble.html">Trouble</a>
               </div>
             </details>
           </nav>
           <div class="doc-prose">
             <h2>A folder on this machine</h2>
-            <p><code>--path</code> is a directory here. Pass the site's <code>--id</code> and <code>--root</code> on later calls, once setup has given them to you.</p>
+            <p><code>--path</code> is a directory here. Prefer an absolute path. Pass the site's <code>--id</code> and <code>--root</code> on later calls, once setup has given them to you.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder setup --path /path/to/site</code></pre>
-            <p>Each response has <code>phase</code> and <code>next</code>. Read <code>next</code>, send only what it asks for, and stop when <code>phase</code> is <code>ready</code>. If <code>next.options</code> is set, pick one option. Do not send every field from every option.</p>
+            <p>Each response has <code>phase</code> and <code>next</code>. Read <code>next</code>, send only what it asks for, and stop when <code>phase</code> is <code>ready</code>. If <code>next.options</code> is set, pick one option. Send one option, using the fields that option names.</p>
+            <p>The walk is location, name, database (when the addon has one), destination, schedule, then backup. Answer only the current <code>next.step</code>. <code>phase</code> is <code>needs_input</code>, <code>confirm</code>, or <code>ready</code>. Prefer an absolute <code>--root</code> from the setup JSON. Relative paths only work when they resolve to that same absolute directory.</p>
             <p>You can decline a step:</p>
             <ul>
               <li><code>--no-database</code> stores files only.</li>
@@ -67,14 +73,19 @@
               <li><code>--no-schedule</code> leaves the schedule off.</li>
               <li><code>--no-backup</code> finishes setup without taking a backup now.</li>
             </ul>
-            <p>Answer only the current <code>next.step</code>. <code>phase</code> is <code>needs_input</code>, <code>confirm</code>, or <code>ready</code>. Prefer an absolute <code>--root</code> from the setup JSON. Relative paths only work when they resolve to that same absolute directory.</p>
             <p>If that directory is already a site, setup returns the existing site. It does not create a second one.</p>
-            <p>The checkout fixture at <code>fixtures/wordpress-site</code> is a WordPress-shaped example that stores <code>database.sql</code> in the tree. Live WordPress sites dump with <code>wp db export</code> or <code>mysqldump</code> — check <code>doctor</code> for those tools.</p>
+            <p>A missing path fails with <code>missing_path</code>. A hostname is not a local directory; start a server with <code>--host</code>, <code>--user</code>, and <code>--remote-path</code>.</p>
+            <p>The checkout fixture at <code>fixtures/wordpress-site</code> is a WordPress-shaped example that stores <code>database.sql</code> in the tree. Live WordPress sites dump with <code>wp db export</code> or <code>mysqldump</code>: check <code>doctor</code> for those tools. Orca and Cursor homes are covered on <a href="sites.html">Sites</a>.</p>
 
             <h2>A server</h2>
-            <p>A server is a host, a user, and a remote path, passed together. Do not also pass <code>--path</code>.</p>
+            <p>A server is a host, a user, and a remote path, passed together. Leave <code>--path</code> unset for that start.</p>
             <pre class="sheet" tabindex="0"><code>./bin/backupbinder setup --host files.example --user backup --remote-path /var/www/site --name Example</code></pre>
             <p>The next backup copies that server into <code>var/copies/</code> with rsync over SSH, then archives the copy. SSH uses the keys already on this machine. Saving a new server replaces the previous one. <code>localhost</code> in the server's database config means the database on that server.</p>
+
+            <h2>Discover, then register</h2>
+            <p><code>discover_site</code> proposes a contract and writes nothing. <code>register_site</code> saves that contract and continues in setup until phase is ready. Guided <code>setup --path</code> is the usual start for a person or an agent.</p>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder discover_site --path /path/to/site
+./bin/backupbinder register_site --path /path/to/site --name "My site"</code></pre>
 
             <h2>In the browser</h2>
             <p>Run <code>serve</code>, open the UI, and choose <strong>Set up a backup</strong>. Each page is one decision, with every field for that decision. Back returns to the previous page with the values you saved. Retention and speed limits stay on the site page after setup.</p>
@@ -86,14 +97,16 @@
             <p>The dump password is read from the config file the addon names. For WordPress that file is <code>wp-config.php</code>. If you save a password into <code>var/secrets/</code>, it is read from there instead. It is not written into the site file, and commands do not print it.</p>
             <p>You can add a site type, or replace one, by putting a JSON file in <code>addons/</code> next to the program. The same id replaces the shipped addon. A new id adds a type. The file names the marker files, what to leave out, how to read versions, and which dump commands to run. Details are on the <a href="extend.html">Extend</a> page.</p>
             <p>Each successful run writes <code>var/manifests/&lt;site&gt;/&lt;run&gt;.json</code> and a row in <code>var/registry.sqlite</code>. The manifest names the site, the files, the database when one was captured, versions when they can be read, the size, the time, where the snapshot was written, the restore commands, and restore confidence. Confidence stays <code>never</code> until a <a href="restore.html">scratch restore</a> has passed.</p>
+            <p>The run estimates backup size before it reads the files. Saving an enabled Google Drive destination, or starting a backup that uses one, checks that the rclone remote exists before local snapshot work.</p>
 
             <h2>The site file</h2>
             <p>The browser and the commands write <code>var/sites/&lt;id&gt;.json</code>. You can edit that file. The next time the program opens, a newer file replaces the registry row. The same refresh happens when <code>serve</code> or <code>mcp</code> handles a request.</p>
             <p>Passwords, access keys, and secret keys are rejected in that file. They stay in <code>var/secrets/</code>.</p>
+
           </div>
           <nav class="doc-pager" aria-label="Adjacent pages">
             <a href="install.html"><span>Previous</span> Install</a>
-            <a class="next" href="restore.html"><span>Next</span> Restore</a>
+            <a class="next" href="sites.html"><span>Next</span> Sites</a>
           </nav>
         </div>
       </section>
@@ -101,7 +114,7 @@
 
     <footer class="drawer-foot">
       <p><strong>BackupBinder</strong> · Site backups on this machine</p>
-      <p class="muted">Open source. No cloud account required for a complete local backup.</p>
+      <p class="muted">Open source under GPL-3.0-or-later. No cloud account required for a complete local backup. · <a href="https://github.com/mikeybeck/BackupBinder">GitHub</a></p>
     </footer>
   </div>
 </body>

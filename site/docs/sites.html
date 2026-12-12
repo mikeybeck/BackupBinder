@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Sites and addons — BackupBinder</title>
+  <meta name="description" content="A BackupBinder site is a directory with an id and a root. Files-only capture is the default; WordPress, Orca, and Cursor agent data ship as addons."/>
+  <link rel="canonical" href="https://backupbinder.com/docs/sites"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="BackupBinder"/>
+  <meta property="og:title" content="Sites and addons — BackupBinder"/>
+  <meta property="og:description" content="A BackupBinder site is a directory with an id and a root. Files-only capture is the default; WordPress, Orca, and Cursor agent data ship as addons."/>
+  <meta property="og:url" content="https://backupbinder.com/docs/sites"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&amp;family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../styles.css"/>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="cabinet">
+    <header class="drawer-chrome">
+      <div class="handle" aria-hidden="true"></div>
+      <nav class="hanging-tabs" aria-label="Primary">
+        <a class="tab tab--brand" href="../index.html">BackupBinder</a>
+        <a class="tab" href="index.html" aria-current="page">Docs</a>
+        <a class="tab" href="../index.html#trust">Trust</a>
+        <a class="tab" href="../index.html#start">Get started</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="folder folder--doc" aria-labelledby="doc-title">
+        <div class="folder__spine" aria-hidden="true"></div>
+        <div class="folder__tab-label" aria-hidden="true">Sites</div>
+        <div class="folder__face">
+          <h1 id="doc-title">A site is a directory with a contract.</h1>
+          <p class="lede">Each registered site has an id, a display name, and an exact root. Capture starts with files. An addon can add excludes, version reads, or a database dump.</p>
+          <nav class="doc-index" aria-label="Handbook">
+            <a href="index.html">Handbook</a>
+            <a href="sites.html" aria-current="page">Sites</a>
+            <details class="doc-more">
+              <summary>All chapters</summary>
+              <div class="doc-more__list">
+                <a href="install.html">Install</a>
+                <a href="first-backup.html">First backup</a>
+                <a href="sites.html" aria-current="page">Sites</a>
+                <a href="restore.html">Restore</a>
+                <a href="check.html">Check</a>
+                <a href="drills.html">Drills</a>
+                <a href="schedules.html">Schedules</a>
+                <a href="destinations.html">Destinations</a>
+                <a href="extend.html">Extend</a>
+                <a href="backup-agent.html">Backup agent</a>
+                <a href="agents.html">Agents</a>
+                <a href="mcp.html">MCP</a>
+                <a href="commands.html">Commands</a>
+                <a href="trouble.html">Trouble</a>
+              </div>
+            </details>
+          </nav>
+          <div class="doc-prose">
+            <h2>The contract</h2>
+            <p>The saved contract lives in the registry and in <code>var/sites/&lt;id&gt;.json</code>. The browser, the CLI, and an agent write the same file. You can edit that file. A newer file replaces the registry row the next time the program opens, and when <code>serve</code> or <code>mcp</code> handles a request.</p>
+            <p>Passwords, access keys, and secret keys are rejected in the site file. They stay in addon config or under <code>var/secrets/</code> with mode <code>0600</code>.</p>
+            <p>Ids are lowercase letters, digits, and hyphens. Changing the display name with <code>set_name</code> leaves the id as it is.</p>
+
+            <h2>One place the files are read from</h2>
+            <p>A site is read from a directory on this machine, or from one SFTP server. Saving a server replaces the previous server. The next backup copies that server into the local root with rsync over SSH, then archives the copy. SSH uses keys already on this machine.</p>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder set_location --id SITE --root /path/to/site --kind local --path /path/to/site
+./bin/backupbinder set_location --id SITE --root /path/to/site --kind sftp --host files.example --user backup --remote-path /var/www/site</code></pre>
+            <p>Where the archive is copied afterwards is a destination, covered on <a href="destinations.html">Destinations</a>.</p>
+
+            <h2>Files only, unless an addon matches</h2>
+            <p>Default capture is files. Cache directories, <code>node_modules</code>, and similar junk are left out of every capture. If no addon matches, or you pass <code>--adapter files</code>, the site stays files only and has no database password.</p>
+            <p><code>discover_site --path DIR</code> proposes a contract and writes nothing. Use it to see which addon matched before you register.</p>
+            <p>On an existing site, <code>set_adapter</code> reads the directory again and saves the matching addon. The schedule, the server, and destinations stay. Pass <code>--adapter files</code> to force files only, or pass an addon id.</p>
+            <p>If a directory contains more than one matching tree, discovery fails with <code>ambiguous_site</code>. Pass the exact site root you want. Do not guess which nested tree was meant.</p>
+
+            <h2>WordPress</h2>
+            <p>WordPress ships as <code>internal/addon/wordpress.json</code>. It looks for <code>wp-config.php</code> and <code>wp-includes/version.php</code>, skips cache and upgrade directories, and can include a database dump.</p>
+            <p>The dump tries <code>wp db export</code>, then <code>mysqldump</code>. The password is read from <code>wp-config.php</code>, or from <code>var/secrets/</code> when you save one there. Commands do not print it. On a server, the dump runs on that host and is copied back. <code>localhost</code> in that config means the database on the server.</p>
+            <p>The checkout fixture at <code>fixtures/wordpress-site</code> stores <code>database.sql</code> in the tree, so a live MySQL server is not required for that example. Live WordPress dumps need <code>wp</code> or <code>mysqldump</code>; <code>doctor</code> reports those tools.</p>
+            <p>You can turn the dump off with <code>set_database --enabled=false</code> or with <code>--no-database</code> during setup. <code>set_database</code> can also set name, user, host, and a password saved under secrets. <code>--prefer-config</code> clears a saved password and reads the config file again.</p>
+
+            <h2>Orca home</h2>
+            <p>The <code>orca</code> addon matches a directory that contains both <code>projects/</code> and <code>workspaces/</code>, often <code>~/orca</code>. Capture is files only. The backup is of that home directory, as files in the archive.</p>
+            <p>Left out by name: <code>node_modules</code>, cache directories, <code>.git</code>, <code>drive-downloads</code>, <code>test-results</code>, <code>coverage</code>, <code>dist</code>, <code>build</code>, <code>.turbo</code>, and <code>.next</code>.</p>
+            <p>Left out by glob: <code>**/auth.json</code>, <code>**/mcp-auth.json</code>, <code>**/.env</code>, <code>**/.env.*</code>, and <code>**/credentials.json</code>.</p>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder setup --path "$HOME/orca"</code></pre>
+            <p>Keep BackupBinder’s data home and the restore scratch outside that tree. Restore writes files into empty scratch. Copying them back into Orca, if you want them live again, is a step you do yourself.</p>
+
+            <h2>Cursor agent data</h2>
+            <p>The <code>cursor-agent</code> addon matches the <code>.cursor</code> directory that contains <code>cli-config.json</code>, <code>projects/</code>, and <code>chats/</code>, often <code>~/.cursor</code>. Capture is files only: chats, project transcripts, and related files that are not excluded.</p>
+            <p>Left out by name: <code>node_modules</code>, cache directories, <code>.git</code>, <code>ai-tracking</code>, <code>statsig-cache.json</code>, <code>sandbox-policies</code>, and <code>plugins</code>. The same auth and environment globs as Orca apply.</p>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder setup --path "$HOME/.cursor"</code></pre>
+            <p>Treat this as a second site, with its own id and root. One site has one root. Keep <code>--home</code> and <code>--scratch</code> outside <code>~/.cursor</code>. Restore is scratch-only; putting files back into Cursor is manual.</p>
+
+            <h2>Registering more than one site</h2>
+            <p>Each site has its own archive, manifests, and secrets. <code>list_sites</code> shows id, name, root, and location. Mutations always name one id and that site’s root, so a similarly named neighbour is not changed by accident.</p>
+            <p>To add a site type of your own, put JSON in <code>addons/</code> next to the program. The schema is on <a href="extend.html">Extend</a>.</p>
+
+            <h2>Removing a site</h2>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder remove_site --id SITE --root /path/to/site</code></pre>
+            <p>This drops the registry row and that site’s secret files. The local restic repository is left in place. A later site that reuses the id uses that repository.</p>
+
+          </div>
+          <nav class="doc-pager" aria-label="Adjacent pages">
+            <a href="first-backup.html"><span>Previous</span> First backup</a>
+            <a class="next" href="restore.html"><span>Next</span> Restore</a>
+          </nav>
+        </div>
+      </section>
+    </main>
+
+    <footer class="drawer-foot">
+      <p><strong>BackupBinder</strong> · Site backups on this machine</p>
+      <p class="muted">Open source under GPL-3.0-or-later. No cloud account required for a complete local backup. · <a href="https://github.com/mikeybeck/BackupBinder">GitHub</a></p>
+    </footer>
+  </div>
+</body>
+</html>

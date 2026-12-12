@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Backup agent — BackupBinder JSON CLI and MCP</title>
+  <meta name="description" content="BackupBinder is a local backup agent: the same JSON commands a person uses, called by a script or over stdio MCP, with exact site matching and restore into empty scratch."/>
+  <link rel="canonical" href="https://backupbinder.com/docs/backup-agent"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="BackupBinder"/>
+  <meta property="og:title" content="Backup agent — BackupBinder JSON CLI and MCP"/>
+  <meta property="og:description" content="BackupBinder is a local backup agent: the same JSON commands a person uses, called by a script or over stdio MCP, with exact site matching and restore into empty scratch."/>
+  <meta property="og:url" content="https://backupbinder.com/docs/backup-agent"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&amp;family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../styles.css"/>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Backup agent — BackupBinder JSON CLI and MCP",
+    "description": "BackupBinder is a local backup agent: the same JSON commands a person uses, called by a script or over stdio MCP.",
+    "url": "https://backupbinder.com/docs/backup-agent",
+    "author": {"@type": "Organization", "name": "BackupBinder"},
+    "isPartOf": {"@type": "WebSite", "name": "BackupBinder", "url": "https://backupbinder.com/"}
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="cabinet">
+    <header class="drawer-chrome">
+      <div class="handle" aria-hidden="true"></div>
+      <nav class="hanging-tabs" aria-label="Primary">
+        <a class="tab tab--brand" href="../index.html">BackupBinder</a>
+        <a class="tab" href="index.html" aria-current="page">Docs</a>
+        <a class="tab" href="../index.html#trust">Trust</a>
+        <a class="tab" href="../index.html#start">Get started</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="folder folder--doc" aria-labelledby="doc-title">
+        <div class="folder__spine" aria-hidden="true"></div>
+        <div class="folder__tab-label" aria-hidden="true">Backup agent</div>
+        <div class="folder__face">
+          <h1 id="doc-title">A backup agent uses the same commands.</h1>
+          <p class="lede">BackupBinder is built so a person, a script, and an agent can operate one backup contract. The agent reads JSON, names the exact site, and asks when a host, path, or key is missing.</p>
+          <nav class="doc-index" aria-label="Handbook">
+            <a href="index.html">Handbook</a>
+            <a href="backup-agent.html" aria-current="page">Backup agent</a>
+            <details class="doc-more">
+              <summary>All chapters</summary>
+              <div class="doc-more__list">
+                <a href="install.html">Install</a>
+                <a href="first-backup.html">First backup</a>
+                <a href="sites.html">Sites</a>
+                <a href="restore.html">Restore</a>
+                <a href="check.html">Check</a>
+                <a href="drills.html">Drills</a>
+                <a href="schedules.html">Schedules</a>
+                <a href="destinations.html">Destinations</a>
+                <a href="extend.html">Extend</a>
+                <a href="backup-agent.html" aria-current="page">Backup agent</a>
+                <a href="agents.html">Agents</a>
+                <a href="mcp.html">MCP</a>
+                <a href="commands.html">Commands</a>
+                <a href="trouble.html">Trouble</a>
+              </div>
+            </details>
+          </nav>
+          <div class="doc-prose">
+            <p>In this product, a <strong>backup agent</strong> is any caller that drives BackupBinder through the shared command catalog: the JSON CLI, or the same commands exposed as MCP tools on this machine. The catalog is printed by <code>agent</code>. MCP <code>initialize</code> ships the same short instructions.</p>
+            <p>Success for that agent is the same as for a person: the operator can restore, and the agent can set up and run backups with the names, paths, and secrets the operator actually gave.</p>
+
+            <h2>What the agent can do</h2>
+            <ul>
+              <li>Walk <code>setup</code> for a directory or a server, answering one <code>next.step</code> at a time.</li>
+              <li>Find a registered site with <code>identify</code>, then read it with <code>inspect_site</code>.</li>
+              <li>Take a backup, verify a snapshot, list and compare runs, and explain a failure.</li>
+              <li>Restore into an empty scratch directory, including a scheduled restore drill.</li>
+              <li>Change schedule, drill, location, adapter, database, limits, retention, name, and destinations: only when the user asked for that change.</li>
+            </ul>
+            <p>The browser UI from <code>serve</code> is a second surface for a person. Agents are not expected to click it.</p>
+
+            <h2>How a backup agent is supposed to work</h2>
+            <ol>
+              <li>If the user named an existing site, call <code>identify</code> with that exact id, display name, or root. A partial match is not a match.</li>
+              <li>If more than one site matches, ask which id. Stop until one remains.</li>
+              <li>If nothing matches, do not back up a different directory. List registered sites if that helps the person choose, then wait for an exact name.</li>
+              <li>Read <code>inspect_site</code> and confirm the root before changing anything.</li>
+              <li>Pass that site’s <code>--id</code> and <code>--root</code> on every mutation.</li>
+              <li>If <code>access.ask_user</code> is true, or setup returns <code>phase: needs_input</code>, ask the person. Do not invent host, user, path, or keys.</li>
+              <li>After a backup, use <code>verify_backup</code> and <code>test_restore</code> when the question is whether the archive is usable.</li>
+            </ol>
+            <p>The operating rules, including setup phases, are on the <a href="agents.html">Agents</a> page. Connection details for Cursor and other hosts are on <a href="mcp.html">MCP</a>. Flags for every command are on <a href="commands.html">Commands</a>.</p>
+
+            <h2>What stays off the agent surface</h2>
+            <p>The catalog leaves out an arbitrary shell, a raw prune or delete of the repository, a key export, and downloading a full archive into chat. Secrets are not printed: database passwords, access keys, secret keys, and the restic password stay in addon config or under <code>var/secrets/</code>.</p>
+            <p>SFTP uses SSH keys already on this machine. There is no field for an SSH password, and an agent should not ask for one.</p>
+
+            <h2>Restore stays on scratch</h2>
+            <p>A backup agent restores only into an empty scratch directory. The live site root, a parent or child of that root, another registered site, and the restic repository are refused. Putting files back onto a live tree is a separate, manual step after the scratch copy has been checked. Details are on <a href="restore.html">Restore</a> and <a href="drills.html">Drills</a>.</p>
+
+            <h2>Site types an agent can recognize</h2>
+            <p>A directory that matches no addon is files only. Shipped addons include WordPress (files plus a database dump), Orca home, and Cursor agent data. Orca and Cursor backups are files; auth and environment files are excluded by those addons. Keep the data home and the restore scratch outside those trees. See <a href="sites.html">Sites</a>.</p>
+
+            <h2>Start a backup agent</h2>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder doctor
+./bin/backupbinder agent
+./bin/backupbinder mcp</code></pre>
+            <p><code>doctor</code> prints an MCP config with this binary and data directory filled in. <code>mcp</code> waits until restic is found. Point the host at that process; do not start a remote HTTP MCP server for this product.</p>
+
+          </div>
+          <nav class="doc-pager" aria-label="Adjacent pages">
+            <a href="extend.html"><span>Previous</span> Extend</a>
+            <a class="next" href="agents.html"><span>Next</span> Agents</a>
+          </nav>
+        </div>
+      </section>
+    </main>
+
+    <footer class="drawer-foot">
+      <p><strong>BackupBinder</strong> · Site backups on this machine</p>
+      <p class="muted">Open source under GPL-3.0-or-later. No cloud account required for a complete local backup. · <a href="https://github.com/mikeybeck/BackupBinder">GitHub</a></p>
+    </footer>
+  </div>
+</body>
+</html>

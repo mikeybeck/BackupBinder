@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Command reference — BackupBinder JSON CLI and backup agent</title>
+  <meta name="description" content="Every BackupBinder command, its flags, and whether it changes a site. CLI flags and MCP argument names are the same."/>
+  <link rel="canonical" href="https://backupbinder.com/docs/commands"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="BackupBinder"/>
+  <meta property="og:title" content="Command reference — BackupBinder JSON CLI and backup agent"/>
+  <meta property="og:description" content="Every BackupBinder command, its flags, and whether it changes a site. CLI flags and MCP argument names are the same."/>
+  <meta property="og:url" content="https://backupbinder.com/docs/commands"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&amp;family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../styles.css"/>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="cabinet">
+    <header class="drawer-chrome">
+      <div class="handle" aria-hidden="true"></div>
+      <nav class="hanging-tabs" aria-label="Primary">
+        <a class="tab tab--brand" href="../index.html">BackupBinder</a>
+        <a class="tab" href="index.html" aria-current="page">Docs</a>
+        <a class="tab" href="../index.html#trust">Trust</a>
+        <a class="tab" href="../index.html#start">Get started</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="folder folder--doc" aria-labelledby="doc-title">
+        <div class="folder__spine" aria-hidden="true"></div>
+        <div class="folder__tab-label" aria-hidden="true">Commands</div>
+        <div class="folder__face">
+          <h1 id="doc-title">Every command prints JSON.</h1>
+          <p class="lede">The CLI and MCP share this catalog. Flag names on the command line are the MCP argument names. A failure is JSON with ok false, a code, and a message.</p>
+          <nav class="doc-index" aria-label="Handbook">
+            <a href="index.html">Handbook</a>
+            <a href="commands.html" aria-current="page">Commands</a>
+            <details class="doc-more">
+              <summary>All chapters</summary>
+              <div class="doc-more__list">
+                <a href="install.html">Install</a>
+                <a href="first-backup.html">First backup</a>
+                <a href="sites.html">Sites</a>
+                <a href="restore.html">Restore</a>
+                <a href="check.html">Check</a>
+                <a href="drills.html">Drills</a>
+                <a href="schedules.html">Schedules</a>
+                <a href="destinations.html">Destinations</a>
+                <a href="extend.html">Extend</a>
+                <a href="backup-agent.html">Backup agent</a>
+                <a href="agents.html">Agents</a>
+                <a href="mcp.html">MCP</a>
+                <a href="commands.html" aria-current="page">Commands</a>
+                <a href="trouble.html">Trouble</a>
+              </div>
+            </details>
+          </nav>
+          <div class="doc-prose">
+            <p>Put <code>--home DIR</code> before the command, or set <code>BACKUPBINDER_HOME</code>, to choose the data directory. In this checkout the default is <code>var/</code>. Boolean flags are written as <code>--enabled</code> or <code>--enabled=false</code>. A space before <code>true</code> or <code>false</code> is also accepted.</p>
+            <p><code>agent</code> prints this catalog for a machine. This page is the handbook copy, grouped by job.</p>
+            <ul class="doc-toc">
+              <li><a href="#read">Read and identify</a></li>
+              <li><a href="#setup">Setup</a></li>
+              <li><a href="#settings">Site settings</a></li>
+              <li><a href="#backup">Backup and check</a></li>
+              <li><a href="#restore">Restore</a></li>
+              <li><a href="#schedule">Schedule and process</a></li>
+            </ul>
+
+            <h2 id="read">Read and identify</h2>
+
+            <h3 id="agent">agent</h3>
+            <p>Print the catalog: instructions plus every command and flag. Agents and people can both start here.</p>
+
+            <h3 id="doctor">doctor</h3>
+            <p>Report the data home; whether restic, rclone, rsync, ssh, mysqldump, and <code>wp</code> were found; an MCP config; and the cron line. <code>ready</code> means restic was found. Runs even when restic is missing. Installs nothing. Adds nothing to crontab.</p>
+
+            <h3 id="list_sites">list_sites</h3>
+            <p>List registered sites with id, name, root, and location.</p>
+
+            <h3 id="identify">identify</h3>
+            <p>Exact match on id, display name, or root. Required: <code>--query</code>. Does not guess a similar name. Several matches set <code>access.ask_user</code> and ask which id. Zero matches include the registered list and a warning not to back up a different site. When access is unclear, options name the fields the person must supply.</p>
+
+            <h3 id="inspect_site">inspect_site</h3>
+            <p>Read one site. Required: <code>--id</code>. Includes last run, restore status, latest restore drill, restore confidence, detected versions when the root is readable, and the cron line. Check <code>root</code> before acting. Destination credentials appear as present or missing, never as the secret itself.</p>
+
+            <h3 id="discover_site">discover_site</h3>
+            <p>Propose a contract and write nothing. Required: <code>--path</code>.</p>
+
+            <h3 id="explain_failure">explain_failure</h3>
+            <p>Explain the latest failure, or one run. Required: <code>--id</code>. Optional: <code>--run</code>.</p>
+
+            <h2 id="setup">Setup</h2>
+
+            <h3 id="setup-cmd">setup</h3>
+            <p>Walk through backup setup. Each response has <code>phase</code> (<code>needs_input</code>, <code>confirm</code>, or <code>ready</code>) and <code>next</code>. Answer only the current step.</p>
+            <ul>
+              <li><code>--path</code>: site directory on this machine</li>
+              <li><code>--name</code>: display name</li>
+              <li><code>--id</code>: site id</li>
+              <li><code>--root</code>: exact root from identify; required for every setup step after the site exists</li>
+              <li><code>--backup</code>: take a local backup now</li>
+              <li><code>--no-backup</code>: finish setup without a backup</li>
+              <li><code>--schedule</code>: enable the schedule</li>
+              <li><code>--no-schedule</code>: leave the schedule off</li>
+              <li><code>--cron</code>: five cron fields; default <code>15 3 * * *</code></li>
+              <li><code>--database</code>: include a database dump</li>
+              <li><code>--no-database</code>: store files only</li>
+              <li><code>--db-name</code>, <code>--db-user</code>, <code>--db-host</code>: database connection fields</li>
+              <li><code>--db-password</code>: saved under secrets; not printed back</li>
+              <li><code>--remote</code>: destination kind, or <code>none</code> to keep archives on this machine</li>
+              <li><code>--enabled</code>: upload to the remote on the next backup</li>
+              <li><code>--host</code>: SFTP host, or destination host / rclone remote name</li>
+              <li><code>--user</code>: SFTP user</li>
+              <li><code>--remote-path</code>: on a server location, the site path on that host; on the destination step, the destination folder</li>
+              <li><code>--bucket</code>, <code>--prefix</code>, <code>--endpoint</code>: S3 or B2 fields</li>
+              <li><code>--access-key</code>, <code>--secret-key</code>: stored under secrets; not printed back. For B2 these are the account id and application key</li>
+            </ul>
+            <p>Do not pass a directory and a server together. A server start is <code>--host</code>, <code>--user</code>, and <code>--remote-path</code>.</p>
+
+            <h3 id="register_site">register_site</h3>
+            <p>Save a discovered contract and continue in setup until phase is ready. Required: <code>--path</code>. Optional: <code>--name</code>, <code>--id</code>.</p>
+
+            <h2 id="settings">Site settings</h2>
+            <p>Every command in this group needs <code>--id</code> and <code>--root</code> matching the registered site.</p>
+
+            <h3 id="set_name">set_name</h3>
+            <p>Set the display name. Required: <code>--name</code>. The id does not change.</p>
+
+            <h3 id="set_schedule">set_schedule</h3>
+            <p>Save a five-field cron schedule. <code>--cron</code> and <code>--enabled</code> may be omitted to leave that saved value unchanged.</p>
+
+            <h3 id="set_drill">set_drill</h3>
+            <p>Save the restore-drill schedule and optional webhook. Flags: <code>--cron</code>, <code>--enabled</code>, <code>--webhook-url</code>. Omit a flag to leave it unchanged. An empty <code>--webhook-url</code> clears the webhook. See <a href="drills.html">Drills</a>.</p>
+
+            <h3 id="set_location">set_location</h3>
+            <p>Choose where files are read from. Required: <code>--kind</code> as <code>local</code> or <code>sftp</code>. Local uses <code>--path</code>. SFTP uses <code>--host</code>, <code>--user</code>, and <code>--remote-path</code>.</p>
+
+            <h3 id="set_adapter">set_adapter</h3>
+            <p>Re-read the directory and save the matching addon. Optional <code>--adapter</code> is an addon id, or <code>files</code>. Omit it to use the match. Keeps schedule, server, and destinations.</p>
+
+            <h3 id="set_database">set_database</h3>
+            <p>Choose whether each backup includes a database dump. Flags: <code>--enabled</code> (omit to leave the saved choice; <code>--enabled=false</code> for files only), <code>--name</code>, <code>--user</code>, <code>--host</code>, <code>--password</code> (saved under secrets; not printed back), <code>--prefer-config</code> (clear a saved password and read the site config file).</p>
+
+            <h3 id="set_limits">set_limits</h3>
+            <p>Cap restic traffic in KiB per second. <code>--limit-upload</code> and <code>--limit-download</code>; <code>0</code> is unlimited. An omitted rate is left unchanged.</p>
+
+            <h3 id="set_retention">set_retention</h3>
+            <p>Set keep counts: <code>--keep-last</code>, <code>--keep-hourly</code>, <code>--keep-daily</code>, <code>--keep-weekly</code>, <code>--keep-monthly</code>, <code>--keep-yearly</code>. <code>0</code> skips that rule. An omitted count is left unchanged. All zeros keeps every snapshot. Saved rules apply immediately when a repository exists, and again after every backup.</p>
+
+            <h3 id="apply_retention">apply_retention</h3>
+            <p>Forget and prune snapshots outside the saved rules, on this machine and on enabled destinations.</p>
+
+            <h3 id="add_destination">add_destination</h3>
+            <p>Save a destination. Required: <code>--kind</code> (shipped kinds: <code>sftp</code>, <code>disk</code>, <code>s3</code>, <code>b2</code>, <code>gdrive</code>). Optional: <code>--enabled</code> (omit to save disabled), <code>--host</code>, <code>--user</code>, <code>--path</code> or <code>--remote-path</code>, <code>--bucket</code>, <code>--prefix</code>, <code>--endpoint</code>, <code>--access-key</code>, <code>--secret-key</code>. Enabled destinations are probed when saved. The JSON includes the destination id.</p>
+
+            <h3 id="set_destination">set_destination</h3>
+            <p>Update a saved destination. Required: <code>--destination</code> from <code>inspect_site</code> or <code>add_destination</code>. Omitted fields stay as stored. The destination id does not change. Enabling probes reachability. The local restic repository cannot be edited or disabled.</p>
+
+            <h3 id="remove_destination">remove_destination</h3>
+            <p>Remove a saved destination. Required: <code>--destination</code>. The local restic repository cannot be removed this way.</p>
+
+            <h3 id="remove_site">remove_site</h3>
+            <p>Remove the registry row and this site’s secret files. Leaves the local restic repository in place.</p>
+
+            <h2 id="backup">Backup and check</h2>
+
+            <h3 id="create_backup">create_backup</h3>
+            <p>Back up the site whose id and root both match. Required: <code>--id</code>, <code>--root</code>. Without <code>--detach</code> the call blocks until the manifest is ready. With <code>--detach</code>, poll <code>inspect_site</code> for <code>last_run.progress</code> and <code>last_run.ok</code>.</p>
+
+            <h3 id="verify_backup">verify_backup</h3>
+            <p>Read stored data and check that the snapshot file list matches the manifest. Required: <code>--id</code>. Optional: <code>--run</code> (omit for the latest successful run).</p>
+
+            <h3 id="list_backups">list_backups</h3>
+            <p>List backup runs. Required: <code>--id</code>.</p>
+
+            <h3 id="compare_backups">compare_backups</h3>
+            <p>Compare two runs. Required: <code>--id</code>, <code>--left</code>, <code>--right</code> (run ids from <code>list_backups</code>).</p>
+
+            <h2 id="restore">Restore</h2>
+
+            <h3 id="test_restore">test_restore</h3>
+            <p>Restore into an empty scratch directory, compare it to the manifest, record confidence, and write a restore-drill report. Required: <code>--id</code>, <code>--root</code>. Optional: <code>--run</code>, <code>--scratch</code> (empty directory outside the live site; omit to create one under the data home), <code>--detach</code> (then poll <code>inspect_site</code> restore fields).</p>
+
+            <h3 id="restore_backup">restore_backup</h3>
+            <p>Restore into an empty scratch directory and run the same checks. Same flags as <code>test_restore</code>. Does not write a drill report.</p>
+
+            <h2 id="schedule">Schedule and process</h2>
+
+            <h3 id="run_scheduled">run_scheduled</h3>
+            <p>Run sites whose backup schedule is due, then run due restore drills. A system cron calls this. Blocks until every due site finishes. Does not install the cron line. No flags.</p>
+
+            <h3 id="serve">serve</h3>
+            <p>Serve the localhost UI. Does not return. Optional: <code>--host</code> (loopback, default <code>127.0.0.1</code>), <code>--port</code> (default <code>47831</code>). Not an MCP tool.</p>
+
+            <h3 id="mcp">mcp</h3>
+            <p>Speak MCP over stdio so an agent can call these commands as tools. See <a href="mcp.html">MCP</a>.</p>
+
+            <h2>Exit and errors</h2>
+            <p>Failures look like <code>{"ok": false, "error": {"code": "...", "message": "..."}}</code>. The error may also include <code>step</code>, <code>hint</code>, <code>run_id</code>, or command stderr. Codes you will see often include <code>wrong_site</code>, <code>restore_refused</code>, <code>restore_mismatch</code>, <code>verify_failed</code>, <code>ambiguous_site</code>, <code>missing_path</code>, <code>not_found</code>, <code>bad_webhook</code>, and <code>bad_config</code>. Read the message; it names the problem. Recovery steps are on <a href="trouble.html">Trouble</a>.</p>
+
+          </div>
+          <nav class="doc-pager" aria-label="Adjacent pages">
+            <a href="mcp.html"><span>Previous</span> MCP</a>
+            <a class="next" href="trouble.html"><span>Next</span> Trouble</a>
+          </nav>
+        </div>
+      </section>
+    </main>
+
+    <footer class="drawer-foot">
+      <p><strong>BackupBinder</strong> · Site backups on this machine</p>
+      <p class="muted">Open source under GPL-3.0-or-later. No cloud account required for a complete local backup. · <a href="https://github.com/mikeybeck/BackupBinder">GitHub</a></p>
+    </footer>
+  </div>
+</body>
+</html>

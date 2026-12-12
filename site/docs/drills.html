@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Restore drills — BackupBinder</title>
+  <meta name="description" content="A BackupBinder restore drill runs test_restore into empty scratch, writes a JSON report under drills/, and can POST a redacted copy to a webhook."/>
+  <link rel="canonical" href="https://backupbinder.com/docs/drills"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="BackupBinder"/>
+  <meta property="og:title" content="Restore drills — BackupBinder"/>
+  <meta property="og:description" content="A BackupBinder restore drill runs test_restore into empty scratch, writes a JSON report under drills/, and can POST a redacted copy to a webhook."/>
+  <meta property="og:url" content="https://backupbinder.com/docs/drills"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;700;800&amp;family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../styles.css"/>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="cabinet">
+    <header class="drawer-chrome">
+      <div class="handle" aria-hidden="true"></div>
+      <nav class="hanging-tabs" aria-label="Primary">
+        <a class="tab tab--brand" href="../index.html">BackupBinder</a>
+        <a class="tab" href="index.html" aria-current="page">Docs</a>
+        <a class="tab" href="../index.html#trust">Trust</a>
+        <a class="tab" href="../index.html#start">Get started</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="folder folder--doc" aria-labelledby="doc-title">
+        <div class="folder__spine" aria-hidden="true"></div>
+        <div class="folder__tab-label" aria-hidden="true">Drills</div>
+        <div class="folder__face">
+          <h1 id="doc-title">A restore drill writes a report.</h1>
+          <p class="lede">Every test_restore writes a durable drill report. You can also schedule those checks. run_scheduled runs due backups first, then due drills, using the same scratch restore path.</p>
+          <nav class="doc-index" aria-label="Handbook">
+            <a href="index.html">Handbook</a>
+            <a href="drills.html" aria-current="page">Drills</a>
+            <details class="doc-more">
+              <summary>All chapters</summary>
+              <div class="doc-more__list">
+                <a href="install.html">Install</a>
+                <a href="first-backup.html">First backup</a>
+                <a href="sites.html">Sites</a>
+                <a href="restore.html">Restore</a>
+                <a href="check.html">Check</a>
+                <a href="drills.html" aria-current="page">Drills</a>
+                <a href="schedules.html">Schedules</a>
+                <a href="destinations.html">Destinations</a>
+                <a href="extend.html">Extend</a>
+                <a href="backup-agent.html">Backup agent</a>
+                <a href="agents.html">Agents</a>
+                <a href="mcp.html">MCP</a>
+                <a href="commands.html">Commands</a>
+                <a href="trouble.html">Trouble</a>
+              </div>
+            </details>
+          </nav>
+          <div class="doc-prose">
+            <h2>What a drill records</h2>
+            <p><code>test_restore</code> extracts a snapshot into empty scratch, compares path, size, and SHA-256 to the manifest, and records restore confidence when that check passes. It also writes a report with schema <code>backupbinder.drill/v1</code>.</p>
+            <p>Reports live under the data home at <code>drills/&lt;site id&gt;/</code>. Each finished check writes a timestamped JSON file and updates <code>latest.json</code>. The command result includes <code>drill_report</code> with the file path. <code>inspect_site</code> includes <code>latest_drill</code> when a report exists: outcome, finish time, run id, restore confidence, report path, and whether the drill passed.</p>
+            <p><code>restore_backup</code> extracts and checks the same way. It does not write a drill report. Use <code>test_restore</code> when you want the receipt.</p>
+
+            <h2>Fields on the report</h2>
+            <ul>
+              <li><code>outcome</code> is <code>pass</code> or <code>fail</code>. <code>ok</code> matches that result.</li>
+              <li><code>site_id</code>, <code>run_id</code>, <code>started_at</code>, and <code>finished_at</code> name the check.</li>
+              <li><code>files_match</code>, <code>file_count</code>, and <code>database_importable</code> describe the scratch inventory. When the backup had no database, importable stays true.</li>
+              <li><code>live_site_untouched</code> is true when the live tree hashes matched before and after.</li>
+              <li><code>restore_confidence</code> is the time of a passed check, or empty when the check did not pass.</li>
+              <li><code>restic_attestation</code> holds the snapshot id and, on disk, the scratch path.</li>
+              <li><code>scratch</code> and <code>report_path</code> are local paths on the on-disk report.</li>
+              <li>A failed drill includes <code>error</code> with a code and a message.</li>
+            </ul>
+            <p>A passed drill proves the archive restored into scratch. It does not boot a CMS, and it does not prove the live server still matches today. See <a href="check.html">Check</a>.</p>
+
+            <h2>Schedule drills</h2>
+            <p>Drills start disabled. Saving a schedule needs the site’s id and exact root. The backup schedule and the drill schedule are separate.</p>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder set_drill --id SITE --root /path/to/site --cron "0 5 * * *" --enabled</code></pre>
+            <p>Omit <code>--cron</code>, <code>--enabled</code>, or <code>--webhook-url</code> to leave that saved value unchanged. Pass <code>--enabled=false</code> to turn drills off. Cron is five fields, the same shape as the backup schedule.</p>
+            <p>System cron still has to call <code>run_scheduled</code>. That command runs due backups, then due drills. A drill calls <code>test_restore</code> for the latest successful run, with the default scratch directory. Nothing in that path asks an agent a question. See <a href="schedules.html">Schedules</a>.</p>
+            <p>If the data home sits inside the site root, the default scratch under that home is refused, because scratch cannot live inside the live site. Pass <code>--scratch</code> on a directory outside the site when you run <code>test_restore</code> by hand. Scheduled drills omit <code>--scratch</code>, so keep the data home outside trees you back up: including Orca and Cursor homes.</p>
+
+            <h2>Webhook</h2>
+            <p>An optional webhook receives a POST of JSON after each drill, including a failed one. The URL must be <code>http</code> or <code>https</code>. Link-local addresses and cloud-metadata hosts are refused. Loopback and private LAN addresses are allowed, so a receiver on this machine can listen.</p>
+            <pre class="sheet" tabindex="0"><code>./bin/backupbinder set_drill --id SITE --root /path/to/site --webhook-url https://example.com/hooks/drill
+./bin/backupbinder set_drill --id SITE --root /path/to/site --webhook-url ""</code></pre>
+            <p>The posted copy keeps the outcome and the snapshot id. It drops local paths, the on-disk report location, and webhook status. A failure message in that copy is the generic text “Restore drill failed.” The full message stays on the on-disk report.</p>
+            <p>Delivery uses a 10 second timeout. The on-disk report records whether the webhook was attempted, delivered, the status code, and a short error when delivery failed. A webhook failure does not change the drill outcome: a restore that matched still passes.</p>
+
+          </div>
+          <nav class="doc-pager" aria-label="Adjacent pages">
+            <a href="check.html"><span>Previous</span> Check</a>
+            <a class="next" href="schedules.html"><span>Next</span> Schedules</a>
+          </nav>
+        </div>
+      </section>
+    </main>
+
+    <footer class="drawer-foot">
+      <p><strong>BackupBinder</strong> · Site backups on this machine</p>
+      <p class="muted">Open source under GPL-3.0-or-later. No cloud account required for a complete local backup. · <a href="https://github.com/mikeybeck/BackupBinder">GitHub</a></p>
+    </footer>
+  </div>
+</body>
+</html>
